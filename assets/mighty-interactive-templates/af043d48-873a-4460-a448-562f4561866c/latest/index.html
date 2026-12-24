@@ -1,0 +1,1048 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Do's and Don'ts</title>
+    
+    <style>
+        :root {
+            --do-color: var(--mighty-theme-correct-color, #1e6b34);
+            --dont-color: var(--mighty-theme-incorrect-color, #c8463a);
+            --ink: var(--mighty-theme-body-color, var(--mighty-theme-text-color, #1d2330));
+            --muted: var(--mighty-theme-text-muted-color, #5d6472);
+            --line: var(--mighty-theme-border-color, #dfe2e7);
+            --radius: var(--mighty-theme-corner-radius-medium, 12px);
+            --card-shadow: none;
+            --label-size: 26px;
+            --spine: 64px;
+            --wipe: 0.6s;
+        }
+        body {
+            font-family: var(--mighty-theme-body-font-family, system-ui, sans-serif);
+            color: var(--mighty-theme-text-color, #1d2330);
+            padding: var(--mighty-bleed-top, 0px) var(--mighty-bleed-right, 0px) var(--mighty-bleed-bottom, 0px) var(--mighty-bleed-left, 0px);
+        }
+        [hidden] { display: none !important; }
+        #app *, #app *::before, #app *::after { box-sizing: border-box; }
+        .title, .label, .chip-text, .chip-question { margin: 0; }
+        .sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+        }
+        .is-do { --col: var(--do-color); }
+        .is-dont { --col: var(--dont-color); }
+
+        /* ---------- Intro ---------- */
+        .intro { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+        .intro:empty { display: none; }
+        .title {
+            font-family: var(--mighty-theme-heading-font-family, system-ui, sans-serif);
+            font-size: var(--mighty-theme-heading-font-size, 32px);
+            font-weight: var(--mighty-theme-heading-font-weight, 700);
+            line-height: var(--mighty-theme-heading-line-height, 1.2);
+            letter-spacing: var(--mighty-theme-heading-letter-spacing, normal);
+            text-transform: var(--mighty-theme-heading-text-transform, none);
+            color: var(--mighty-theme-heading-color, var(--mighty-theme-text-color, #111111));
+        }
+        .instructions {
+            font-size: var(--mighty-theme-body-font-size, 18px);
+            line-height: var(--mighty-theme-body-line-height, 1.5);
+            letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+            color: var(--mighty-theme-body-color, var(--mighty-theme-text-color, #1d2330));
+        }
+        .instructions p + p { margin-top: 0.6em; }
+
+        /* ---------- Board ---------- */
+        .board {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+            column-gap: 0;
+            row-gap: 16px;
+        }
+        .label {
+            grid-row: 1;
+            display: flex; align-items: center; gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 4px solid var(--col);
+            font-family: var(--mighty-theme-heading-font-family, system-ui, sans-serif);
+            font-size: var(--label-size); /* display label: its own size on purpose */
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: 0.01em;
+            color: var(--label-ink, var(--mighty-theme-text-color, #1d2330));
+            overflow-wrap: anywhere;
+        }
+        .label.is-do { grid-column: 1; }
+        .label.is-dont { grid-column: 3; }
+        .badge {
+            flex: none;
+            display: inline-grid; place-items: center;
+            width: 1.35em; height: 1.35em;
+            border-radius: 50%;
+            background: var(--col);
+            color: var(--badge-ink, #ffffff);
+        }
+        .is-do .badge { --badge-ink: var(--mighty-theme-correct-contrast-color, #ffffff); }
+        .is-dont .badge { --badge-ink: var(--mighty-theme-incorrect-contrast-color, #ffffff); }
+        .badge svg { width: 58%; height: 58%; }
+        .no-icons .badge { display: none; }
+
+        /* Spine */
+        .spine {
+            grid-column: 2;
+            position: relative;
+            justify-self: center;
+            width: 4px;
+            margin: -16px 0 0;
+            border-radius: 999px;
+            background: var(--line);
+            overflow: hidden;
+        }
+        .spine-fill {
+            position: absolute; left: 0; right: 0; top: 0;
+            height: var(--progress, 0%);
+            background: linear-gradient(180deg, var(--do-color), var(--dont-color));
+            transition: height 0.6s cubic-bezier(.2, .8, .2, 1);
+        }
+        .node {
+            grid-column: 2;
+            align-self: center; justify-self: center;
+            position: relative; z-index: 1;
+            display: grid; place-items: center;
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: #ffffff; /* solid disc so the spine passes behind it */
+            border: 2px solid var(--line);
+            font-family: var(--mighty-theme-heading-font-family, system-ui, sans-serif);
+            font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            transition: border-color 0.3s, color 0.3s, transform 0.3s;
+        }
+        .node svg { width: 18px; height: 18px; display: none; }
+        .node.done {
+            border-color: transparent;
+            background: linear-gradient(90deg, var(--do-color) 50%, var(--dont-color) 50%) border-box no-repeat;
+            color: #ffffff;
+            transform: scale(1.06);
+        }
+        .node.done .num { display: none; }
+        .node.done svg { display: block; }
+        .no-numbers .node:not(.done) .num { visibility: hidden; }
+        .no-numbers .node:not(.done) { width: 14px; height: 14px; }
+
+        /* Cards */
+        .card {
+            position: relative;
+            min-height: 92px;
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+        .card.is-do { grid-column: 1; }
+        .card.is-dont { grid-column: 3; }
+        .style-tinted .card { background: color-mix(in srgb, var(--col) 9%, transparent); }
+        .style-neutral .card { background: var(--mighty-theme-neutral-color, #f2f3f5); }
+        .style-outline .card { background: transparent; border: 1px solid var(--line); }
+        /* The edge that faces the spine carries the column colour */
+        .card::after {
+            content: ''; position: absolute; top: 0; bottom: 0; width: 4px;
+            background: var(--col);
+        }
+        .card.is-do::after { right: 0; }
+        .card.is-dont::after { left: 0; }
+        .body {
+            height: 100%;
+            padding: 20px 24px;
+            display: flex; flex-direction: column; justify-content: center; gap: 10px;
+        }
+        .tag {
+            display: none;
+            align-items: center; gap: 6px;
+            font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+            color: var(--col);
+        }
+        .tag svg { width: 14px; height: 14px; }
+        .cover-tag { position: absolute; top: 18px; left: 24px; }
+        .text {
+            font-size: var(--mighty-theme-body-font-size, 18px);
+            font-weight: var(--mighty-theme-body-font-weight, 400);
+            line-height: var(--mighty-theme-body-line-height, 1.5);
+            letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+            color: var(--card-ink, var(--ink));
+            white-space: pre-line;
+        }
+        .body:focus { outline: none; }
+        .body:focus-visible { outline: 3px solid var(--col); outline-offset: -6px; border-radius: var(--radius); }
+
+        /* Locked: redacted lines */
+        .cover {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; justify-content: center; gap: 10px;
+            width: 100%;
+            padding: 20px 24px;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .bar {
+            flex: none;
+            height: 12px; border-radius: 999px;
+            background: color-mix(in srgb, var(--col) 22%, #e4e6ea);
+            background-size: 220% 100%;
+        }
+        .cover:hover .bar, .cover:focus-visible .bar {
+            background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+            animation: shimmer 1.2s linear infinite;
+        }
+        @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+        .hint {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 4px;
+            font-size: 15px; font-weight: 700;
+            color: var(--col);
+        }
+        .is-do .hint { align-self: flex-end; }
+        .hint .arrow { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--col); color: #fff; }
+        .hint svg { width: 12px; height: 12px; }
+        .cover:focus-visible { outline: 3px solid var(--col); outline-offset: -6px; border-radius: var(--radius); }
+        .card.locked .body { visibility: hidden; }
+        .card.locked { min-height: var(--locked-min, 92px); }
+        @media (max-width: 600px) { .card.locked { min-height: calc(var(--locked-min, 92px) + 24px); } }
+
+        /* Opening: the reveal travels out from the spine */
+        .sweep {
+            position: absolute; top: 0; bottom: 0; width: 3px; z-index: 2;
+            background: var(--col);
+            box-shadow: 0 0 18px 4px color-mix(in srgb, var(--col) 45%, transparent);
+            opacity: 0; pointer-events: none;
+        }
+        .card.opening .sweep { animation: sweep-do var(--wipe) cubic-bezier(.65, 0, .35, 1) both; }
+        .card.is-dont.opening .sweep { animation-name: sweep-dont; }
+        .card.opening .body { animation: wipe-do var(--wipe) cubic-bezier(.65, 0, .35, 1) both; }
+        .card.is-dont.opening .body { animation-name: wipe-dont; }
+        .card.opening .cover { animation: unwipe-do var(--wipe) cubic-bezier(.65, 0, .35, 1) both; }
+        .card.is-dont.opening .cover { animation-name: unwipe-dont; }
+        @keyframes wipe-do { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+        @keyframes wipe-dont { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+        @keyframes unwipe-do { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+        @keyframes unwipe-dont { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+        @keyframes sweep-do { 0% { right: 0; opacity: 1; } 85% { opacity: 1; } 100% { right: 100%; opacity: 0; } }
+        @keyframes sweep-dont { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+        /* Step: rows grow out of the spine */
+        .row-hidden { display: none !important; }
+
+        /* Sort: empty slots */
+        .card.slot { background: transparent !important; box-shadow: none; border: 2px dashed var(--line); }
+        .card.slot::after { display: none; }
+        .card.slot .body { visibility: hidden; }
+        .miss {
+            align-self: flex-start;
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px; border-radius: 999px;
+            font-size: 13px; font-weight: 700;
+            background: var(--mighty-theme-incorrect-color, #b91c1c);
+            color: var(--mighty-theme-incorrect-contrast-color, #ffffff);
+        }
+        .miss svg { width: 12px; height: 12px; }
+
+        /* Sort: the statement sits on the spine between two targets */
+        .deck {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+            align-items: stretch;
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+        .target {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            padding: 16px 12px;
+            border: 2px solid var(--col);
+            border-radius: var(--radius);
+            background: color-mix(in srgb, var(--col) 7%, transparent);
+            color: var(--target-ink, var(--mighty-theme-text-color, #1d2330));
+            font-family: var(--mighty-theme-heading-font-family, system-ui, sans-serif);
+            font-size: 17px; font-weight: 800; line-height: 1.2; text-align: center;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .target .arrow-big {
+            display: grid; place-items: center;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--col); color: #ffffff;
+            transition: transform 0.2s;
+        }
+        .target .arrow-big svg { width: 22px; height: 22px; }
+        .target:hover { background: color-mix(in srgb, var(--col) 15%, transparent); }
+        .target.is-do:hover .arrow-big { transform: translateX(-4px); }
+        .target.is-dont:hover .arrow-big { transform: translateX(4px); }
+        .target:active { transform: scale(0.98); }
+        .target:focus-visible { outline: 3px solid var(--col); outline-offset: -8px; }
+        .target.nope { animation: nope 0.45s; }
+        @keyframes nope { 0%, 100% { background: color-mix(in srgb, var(--col) 7%, transparent); } 30% { background: color-mix(in srgb, var(--col) 30%, transparent); } }
+        .chip {
+            position: relative;
+            display: flex; flex-direction: column; justify-content: center; gap: 10px;
+            padding: 22px 24px;
+            border-radius: var(--radius);
+            background: #ffffff; /* the chip is its own light card */
+            border: 1px solid var(--line);
+            box-shadow: 0 10px 28px -10px rgba(20, 24, 33, 0.28);
+            text-align: center;
+        }
+        .chip:focus { outline: none; }
+        .chip:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+        .chip-count {
+            font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--muted);
+        }
+        .chip-text {
+            font-size: calc(var(--mighty-theme-body-font-size, 18px) * 1.12);
+            line-height: var(--mighty-theme-body-line-height, 1.45);
+            font-weight: 600;
+            color: #1d2330;
+            white-space: pre-line;
+        }
+        .chip-question { font-size: 15px; color: #5d6472; }
+        .chip.enter { animation: chip-in 0.35s cubic-bezier(.2, .8, .2, 1) both; }
+        .chip.fly-do { animation: fly-do 0.3s ease-in both; }
+        .chip.fly-dont { animation: fly-dont 0.3s ease-in both; }
+        .chip.shake { animation: shake 0.4s; }
+        @keyframes chip-in { from { opacity: 0; transform: translateY(-12px) scale(0.97); } to { opacity: 1; transform: none; } }
+        @keyframes fly-do { to { opacity: 0; transform: translate(-70px, 24px) rotate(-4deg); } }
+        @keyframes fly-dont { to { opacity: 0; transform: translate(70px, 24px) rotate(4deg); } }
+        @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+        .feedback {
+            grid-column: 1 / -1;
+            min-height: 1.5em;
+            text-align: center;
+            font-size: 16px; font-weight: 700;
+        }
+        .feedback.is-correct { color: var(--mighty-theme-correct-color, #047857); }
+        .feedback.is-incorrect { color: var(--mighty-theme-incorrect-color, #b91c1c); }
+        .keys { font-size: 13px; color: #5d6472; }
+
+        /* ---------- Footer ---------- */
+        .footer {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            margin-top: 26px; padding-top: 18px;
+            border-top: 1px solid var(--line);
+        }
+        .footer:empty { display: none; }
+        .status {
+            display: inline-flex; align-items: center; gap: 10px;
+            font-size: 16px; line-height: 1.4;
+            color: var(--muted);
+        }
+        .status svg { width: 18px; height: 18px; flex: none; }
+        .status.is-done { color: var(--mighty-theme-correct-color, #047857); font-weight: 700; }
+        .count {
+            display: inline-flex; align-items: center;
+            padding: 4px 12px; border-radius: 999px;
+            background: var(--mighty-theme-neutral-color, #eef0f3);
+            font-size: 14px; font-weight: 800;
+            color: var(--mighty-theme-text-color, #1d2330);
+            font-variant-numeric: tabular-nums;
+        }
+        .footer-end { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+
+        /* Fallback button look (Primary, and any unknown id). Course button styles win in Mighty Authoring. */
+        .btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 12px 24px;
+            border: 1px solid transparent;
+            border-radius: var(--mighty-theme-corner-radius-medium, 999px);
+            background: var(--mighty-theme-color, #1d2330);
+            color: var(--mighty-theme-accent-contrast-color, #ffffff);
+            font: inherit; font-weight: 700;
+            cursor: pointer;
+        }
+        .btn svg { width: 16px; height: 16px; }
+        .btn:where([data-mighty-button='secondary']) {
+            background: var(--mighty-theme-neutral-color, #eef0f3);
+            color: var(--mighty-theme-color, #1d2330);
+        }
+        .btn:where([data-mighty-button='tertiary']) {
+            background: transparent;
+            color: var(--mighty-theme-color, #1d2330);
+            border-color: currentColor;
+        }
+        .btn:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+
+        .row-enter { animation: row-enter 0.5s cubic-bezier(.2, .8, .2, 1) both; }
+        .card.is-do.row-enter { animation-name: row-enter-do; }
+        .card.is-dont.row-enter { animation-name: row-enter-dont; }
+        @keyframes row-enter { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+        @keyframes row-enter-do { from { opacity: 0; clip-path: inset(0 0 0 100%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+        @keyframes row-enter-dont { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+
+        .no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        /* ---------- Narrow: keep each pair together under its number ---------- */
+        @media (max-width: 600px) {
+            :root { --spine: 40px; }
+            .board { grid-template-columns: var(--spine) minmax(0, 1fr); row-gap: 10px; }
+            .label { display: none; }
+            .spine { grid-column: 1; grid-row: var(--m-spine) !important; margin-top: 0; }
+            .node { grid-column: 1; grid-row: var(--m-node) !important; align-self: start; margin-top: 18px; width: 30px; height: 30px; font-size: 11px; }
+            .card.is-do, .card.is-dont { grid-column: 2; grid-row: var(--m-row) !important; }
+            .cover { padding-top: 44px; }
+            .card.is-do.first-in-row:not(.first-row), .card.is-dont.first-in-row:not(.first-row) { margin-top: 14px; }
+            .tag { display: inline-flex; }
+            .card.is-do::after { right: auto; left: 0; }
+            .is-do .hint { align-self: flex-start; }
+            .card.is-do.opening .body { animation-name: wipe-dont; }
+            .card.is-do.opening .cover { animation-name: unwipe-dont; }
+            .card.is-do.opening .sweep { animation-name: sweep-dont; }
+            .card.is-do.row-enter { animation-name: row-enter-dont; }
+            .deck { grid-template-columns: 1fr 1fr; }
+            .chip { grid-column: 1 / -1; grid-row: 1; }
+            .target { flex-direction: row; }
+            .keys { display: none; }
+        }
+    </style>
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+    <div id="app">
+        <h2 class="sr-only" id="srTitle"></h2>
+        <div class="intro" id="intro"></div>
+        <div class="deck" id="deck" hidden=""></div>
+        <div class="board" id="board"></div>
+        <div class="footer" id="footer"></div>
+        <div class="sr-only" aria-live="polite" id="announcer"></div>
+    </div>
+    <script>
+        const sdk = window.mightyInteractiveSdk;
+
+        const ICONS = {
+            check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
+            cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+            left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+            right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+            down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+            lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+            done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+        };
+
+        const DEFAULT_SETS = [
+            { doText: "Give feedback soon after the moment, while it's still fresh.", dontText: 'Saving feedback up for weeks until it comes as a surprise.' },
+            { doText: 'Describe the specific behaviour and the impact it had.', dontText: "Commenting on someone's personality or making vague judgements." },
+            { doText: 'Ask for their view and agree next steps together.', dontText: 'Delivering a one-way verdict with no chance to respond.' },
+        ];
+
+        const RADII = {
+            default: 'var(--mighty-theme-corner-radius-medium, 12px)',
+            none: '0px',
+            small: 'var(--mighty-theme-corner-radius-small, 4px)',
+            medium: 'var(--mighty-theme-corner-radius-medium, 8px)',
+            large: 'var(--mighty-theme-corner-radius-large, 18px)',
+        };
+        const SHADOWS = {
+            none: { css: 'none', bleed: 0 },
+            small: { css: 'var(--mighty-theme-shadow-small, 0px 2px 6px 0px rgba(0, 0, 0, 0.12))', bleed: { top: 4, right: 7, bottom: 9, left: 7 } },
+            medium: { css: 'var(--mighty-theme-shadow-medium, 0px 6px 16px -2px rgba(0, 0, 0, 0.16))', bleed: { top: 10, right: 16, bottom: 22, left: 16 } },
+            large: { css: 'var(--mighty-theme-shadow-large, 0px 12px 32px -4px rgba(0, 0, 0, 0.2))', bleed: { top: 18, right: 30, bottom: 40, left: 30 } },
+        };
+        const LABEL_SIZES = { large: '34px', medium: '26px', small: '20px' };
+        const BAR_WIDTHS = [96, 84, 68, 50];
+
+        const $ = (id) => document.getElementById(id);
+        const el = (tag, cls, html) => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (html != null) n.innerHTML = html;
+            return n;
+        };
+        const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+        const pad = (n) => String(n).padStart(2, '0');
+
+        const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const plain = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+        const MODES = ['reveal', 'step', 'sort', 'static'];
+
+        /* Directions that match what the learner can do in each mode */
+        const directionsFor = (o) => {
+            const b = (t) => `<strong>${esc(t)}</strong>`;
+            if (o.mode === 'reveal') {
+                return o.unit === 'row'
+                    ? `<p>Select a card to ${b(o.prompt.toLowerCase())} its whole row, then compare both sides.</p>`
+                    : `<p>Select each card to ${b(o.prompt.toLowerCase())} it, then compare both sides of each row.</p>`;
+            }
+            if (o.mode === 'step') return `<p>Select ${b(o.next)} to reveal one row at a time, then compare both sides.</p>`;
+            if (o.mode === 'sort') {
+                return `<p>For each statement, choose ${b(o.doH)} or ${b(o.dontH)} to send it to the correct side.${o.strict ? ' If you get one wrong, try the other side.' : ''}</p>`;
+            }
+            return '<p>Compare both sides of each row.</p>';
+        };
+        const DEFAULT_LABELS = { prompt: 'Uncover', next: 'Next', doH: 'Good practice', dontH: 'Avoid' };
+        const DEFAULT_INSTRUCTIONS = directionsFor(Object.assign({ mode: 'reveal', unit: 'card', strict: true }, DEFAULT_LABELS));
+        // Wording earlier versions shipped as defaults, so blocks saved with it still follow the mode
+        const LEGACY_DIRECTIONS = [
+            'Select each card to uncover what good practice looks like, and what to avoid.',
+            'Select a card to uncover each row, then compare good practice with what to avoid.',
+            'Select the Next button to reveal each example, one row at a time.',
+            'Decide whether each statement is good practice or something to avoid, and send it to the correct side.',
+        ];
+        // Untouched default directions follow the chosen mode; anything the author wrote is kept as is
+        const resolveInstructions = (st) => {
+            const text = plain(st.instructions);
+            if (!text) return '';
+            const current = {
+                mode: MODES.includes(st.mode) ? st.mode : 'reveal',
+                unit: st.revealUnit === 'row' ? 'row' : 'card',
+                strict: !!st.requireCorrect,
+                prompt: clean(st.revealPrompt) || 'Uncover',
+                next: clean(st.nextLabel) || 'Next',
+                doH: clean(st.doHeader) || 'Do',
+                dontH: clean(st.dontHeader) || "Don't",
+            };
+            const known = new Set(LEGACY_DIRECTIONS.map(plain));
+            [current, Object.assign({}, current, DEFAULT_LABELS)].forEach((labels) => {
+                MODES.forEach((mode) => ['card', 'row'].forEach((unit) => [true, false].forEach((strict) => {
+                    known.add(plain(directionsFor(Object.assign({}, labels, { mode, unit, strict }))));
+                })));
+            });
+            return known.has(text) ? directionsFor(current) : st.instructions;
+        };
+
+        sdk.onSdkReady(async () => {
+            if (typeof sdk.registerTracking === 'function') {
+                sdk.registerTracking({
+                    completion: { description: 'Completes once every card is uncovered, every row is shown, or every statement is sorted' },
+                    tracking: { description: 'Sort mode records each statement and the side the learner chose' },
+                });
+            }
+
+            const s = await sdk.state.getState({
+                title: 'Giving feedback',
+                instructions: DEFAULT_INSTRUCTIONS,
+                accessibleTitle: "Giving feedback: do's and don'ts",
+                mode: 'reveal',
+                revealUnit: 'card',
+                doHeader: 'Good practice',
+                dontHeader: 'Avoid',
+                sets: DEFAULT_SETS,
+                requireCorrect: true,
+                shuffle: true,
+                showProgress: true,
+                showStatus: true,
+                showAllWhenCompleted: true,
+                revealPrompt: 'Uncover',
+                nextLabel: 'Next',
+                sortPrompt: 'Good practice, or something to avoid?',
+                correctFeedback: 'Correct!',
+                incorrectFeedback: 'Not quite. Try the other side.',
+                progressText: '{done} of {total}',
+                lockMessage: 'Complete the activity above to continue.',
+                completeMessage: "Well done, you've completed this activity.",
+                doColor: 'var(--mighty-theme-correct-color, #1e6b34)',
+                dontColor: 'var(--mighty-theme-incorrect-color, #c8463a)',
+                headerTextColor: null,
+                headerSize: 'medium',
+                showIcons: true,
+                showNumbers: true,
+                cardStyle: 'tinted',
+                cardTextColor: null,
+                cornerRadius: 'default',
+                shadow: 'none',
+                animate: true,
+                buttonStyle: 'primary',
+            });
+
+            /* ---------- Appearance ---------- */
+            const root = document.documentElement;
+            const app = $('app');
+            const setVar = (k, v) => root.style.setProperty(k, v);
+            setVar('--do-color', s.doColor || 'var(--mighty-theme-correct-color, #1e6b34)');
+            setVar('--dont-color', s.dontColor || 'var(--mighty-theme-incorrect-color, #c8463a)');
+            if (s.headerTextColor) setVar('--label-ink', s.headerTextColor);
+            if (s.cardTextColor) setVar('--card-ink', s.cardTextColor);
+            setVar('--radius', RADII[s.cornerRadius] || RADII.default);
+            const shadow = SHADOWS[s.shadow] || SHADOWS.none;
+            setVar('--card-shadow', shadow.css);
+            setVar('--label-size', LABEL_SIZES[s.headerSize] || LABEL_SIZES.medium);
+            if (typeof sdk.setBleed === 'function') sdk.setBleed(shadow.bleed);
+            const cardStyle = ['tinted', 'neutral', 'outline'].includes(s.cardStyle) ? s.cardStyle : 'tinted';
+            app.classList.add('style-' + cardStyle);
+            app.classList.toggle('no-icons', !s.showIcons);
+            app.classList.toggle('no-numbers', !s.showNumbers);
+            app.classList.toggle('no-motion', !s.animate);
+            const motion = !!s.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const WIPE_MS = 600;
+
+            /* ---------- Intro ---------- */
+            $('srTitle').textContent = clean(s.accessibleTitle) || clean(s.title) || "Do's and don'ts";
+            const intro = $('intro');
+            if (clean(s.title)) {
+                const h = el('h2', 'title');
+                h.dataset.formKey = 'title';
+                h.textContent = s.title;
+                intro.appendChild(h);
+                $('srTitle').hidden = true;
+            }
+            const instructionsHtml = resolveInstructions(s);
+            if (instructionsHtml) {
+                const d = el('div', 'instructions', instructionsHtml);
+                d.dataset.formKey = 'instructions';
+                intro.appendChild(d);
+            }
+
+            /* ---------- Content model ---------- */
+            const doHeader = clean(s.doHeader) || 'Do';
+            const dontHeader = clean(s.dontHeader) || "Don't";
+            const header = (col) => (col === 'do' ? doHeader : dontHeader);
+            const sets = Array.isArray(s.sets) ? s.sets : [];
+            // Keep the saved index so learner progress stays pointed at the right row
+            const rows = sets
+                .map((set, index) => ({ index, doText: clean(set && set.doText), dontText: clean(set && set.dontText) }))
+                .filter((r) => r.doText || r.dontText);
+            const cards = [];
+            rows.forEach((r, rowPos) => {
+                if (r.doText) cards.push({ id: r.index + 'd', row: r.index, rowPos, col: 'do', text: r.doText });
+                if (r.dontText) cards.push({ id: r.index + 'x', row: r.index, rowPos, col: 'dont', text: r.dontText });
+            });
+            const mode = ['reveal', 'step', 'sort', 'static'].includes(s.mode) ? s.mode : 'reveal';
+
+            /* ---------- Learner progress ---------- */
+            const hasLearnerState = !!(sdk.learnerState && typeof sdk.learnerState.getBlockData === 'function');
+            let saved = null;
+            if (hasLearnerState) {
+                try { saved = await sdk.learnerState.getBlockData(); } catch (e) { saved = null; }
+            }
+            if (!saved || saved.v !== 1 || saved.m !== mode) saved = null;
+            const save = (data) => {
+                if (!hasLearnerState) return;
+                try { Promise.resolve(sdk.learnerState.setBlockData(Object.assign({ v: 1, m: mode }, data))).catch(() => {}); } catch (e) { /* best effort */ }
+            };
+            const alreadyDone = !!sdk.isCompleted && !saved && s.showAllWhenCompleted;
+            const announce = (msg) => {
+                const a = $('announcer');
+                a.textContent = '';
+                setTimeout(() => { a.textContent = msg; }, 40);
+            };
+
+            /* ---------- Board ---------- */
+            const board = $('board');
+            ['do', 'dont'].forEach((col) => {
+                const h = el('h3', 'label is-' + col);
+                h.appendChild(el('span', 'badge', col === 'do' ? ICONS.check : ICONS.cross));
+                const t = el('span');
+                t.dataset.formKey = col === 'do' ? 'doHeader' : 'dontHeader';
+                t.textContent = header(col);
+                h.appendChild(t);
+                board.appendChild(h);
+            });
+            const spine = el('div', 'spine');
+            spine.setAttribute('aria-hidden', 'true');
+            const spineFill = el('div', 'spine-fill');
+            spine.appendChild(spineFill);
+            board.appendChild(spine);
+
+            const nodes = new Map();
+            rows.forEach((r, rowPos) => {
+                const node = el('div', 'node', `<span class="num">${pad(rowPos + 1)}</span>${ICONS.check}`);
+                node.setAttribute('aria-hidden', 'true');
+                node.style.gridRow = String(rowPos + 2);
+                const rowCards = (r.doText ? 1 : 0) + (r.dontText ? 1 : 0);
+                const mStart = 1 + rows.slice(0, rowPos).reduce((n, x) => n + (x.doText ? 1 : 0) + (x.dontText ? 1 : 0), 0);
+                node.style.setProperty('--m-node', `${mStart} / span ${rowCards}`);
+                board.appendChild(node);
+                nodes.set(r.index, node);
+            });
+
+            const cardEls = new Map();
+            let mRow = 0;
+            cards.forEach((c) => {
+                mRow += 1;
+                const card = el('div', 'card is-' + c.col);
+                card.style.gridRow = String(c.rowPos + 2);
+                card.style.setProperty('--m-row', String(mRow));
+                const firstInRow = !cards.some((x) => x.row === c.row && cards.indexOf(x) < cards.indexOf(c));
+                if (firstInRow) card.classList.add('first-in-row');
+                if (c.rowPos === 0) card.classList.add('first-row');
+                const body = el('div', 'body');
+                body.setAttribute('role', 'group');
+                body.setAttribute('aria-label', header(c.col));
+                body.tabIndex = -1;
+                const tag = el('span', 'tag', (c.col === 'do' ? ICONS.check : ICONS.cross));
+                tag.appendChild(document.createTextNode(header(c.col)));
+                tag.setAttribute('aria-hidden', 'true');
+                const text = el('div', 'text');
+                text.textContent = c.text;
+                body.append(tag, text);
+                card.appendChild(body);
+                card.appendChild(el('span', 'sweep'));
+                board.appendChild(card);
+                cardEls.set(c.id, { card, body, data: c });
+            });
+
+            const setSpine = (visibleRows) => {
+                spine.style.gridRow = `2 / ${visibleRows + 2}`;
+                const lastCard = cards.filter((c) => c.rowPos < visibleRows).length;
+                spine.style.setProperty('--m-spine', `1 / ${Math.max(lastCard, 1) + 1}`);
+            };
+            setSpine(rows.length);
+
+            const refreshNodes = (isRowDone) => {
+                rows.forEach((r) => {
+                    const n = nodes.get(r.index);
+                    n.classList.toggle('done', isRowDone(r.index));
+                });
+            };
+
+            /* Open a card: the content wipes out from the spine */
+            const openCard = (ce, animateIt) => {
+                ce.card.classList.remove('locked', 'slot');
+                ce.body.removeAttribute('aria-hidden');
+                const cover = ce.card.querySelector('.cover');
+                if (animateIt && motion) {
+                    ce.card.classList.remove('opening');
+                    void ce.card.offsetWidth;
+                    ce.card.classList.add('opening');
+                    setTimeout(() => {
+                        ce.card.classList.remove('opening');
+                        if (cover) cover.remove();
+                    }, WIPE_MS + 40);
+                } else if (cover) {
+                    cover.remove();
+                }
+                if (cover) {
+                    cover.tabIndex = -1;
+                    cover.setAttribute('aria-hidden', 'true');
+                }
+            };
+
+            /* ---------- Footer ---------- */
+            const footer = $('footer');
+            let statusEl, countEl, nextBtn;
+            if (s.showStatus && mode !== 'static') {
+                statusEl = el('div', 'status');
+                statusEl.setAttribute('role', 'status');
+                footer.appendChild(statusEl);
+            }
+            const end = el('div', 'footer-end');
+            if (s.showProgress && mode !== 'static' && cards.length) {
+                countEl = el('span', 'count');
+                countEl.setAttribute('aria-hidden', 'true');
+                end.appendChild(countEl);
+            }
+            if (mode === 'step') {
+                nextBtn = el('button', 'btn');
+                nextBtn.type = 'button';
+                nextBtn.dataset.mightyButton = s.buttonStyle || 'primary';
+                const lbl = el('span');
+                lbl.textContent = clean(s.nextLabel) || 'Next';
+                nextBtn.append(lbl);
+                nextBtn.insertAdjacentHTML('beforeend', ICONS.down);
+                end.appendChild(nextBtn);
+            }
+            if (end.children.length) footer.appendChild(end);
+
+            let completed = false;
+            const updateProgress = (done, total) => {
+                const pct = total ? Math.round((done / total) * 100) : 100;
+                spineFill.style.setProperty('--progress', (s.showProgress || mode === 'static' ? pct : 0) + '%');
+                if (countEl) {
+                    countEl.textContent = (clean(s.progressText) || '{done} of {total}')
+                        .replace('{done}', done).replace('{total}', total);
+                }
+                const isDone = done >= total;
+                if (statusEl) {
+                    statusEl.classList.toggle('is-done', isDone);
+                    statusEl.innerHTML = isDone ? ICONS.done : ICONS.lock;
+                    const t = el('span');
+                    t.textContent = isDone ? clean(s.completeMessage) : clean(s.lockMessage);
+                    statusEl.appendChild(t);
+                    statusEl.hidden = !t.textContent;
+                }
+                if (isDone && !completed) {
+                    completed = true;
+                    sdk.markAsComplete();
+                }
+            };
+
+            /* ---------- Modes ---------- */
+            if (mode === 'static' || !cards.length) {
+                refreshNodes(() => true);
+                updateProgress(1, 1);
+                return;
+            }
+
+            if (mode === 'reveal') {
+                const revealed = new Set(alreadyDone ? cards.map((c) => c.id) : (saved && Array.isArray(saved.r) ? saved.r : []));
+                const byRow = s.revealUnit === 'row';
+                const total = cards.length;
+                const count = () => cards.filter((c) => revealed.has(c.id)).length;
+                const rowDone = (ri) => cards.filter((c) => c.row === ri).every((c) => revealed.has(c.id));
+
+                const reveal = (ids, focusId) => {
+                    ids.forEach((id) => {
+                        revealed.add(id);
+                        openCard(cardEls.get(id), true);
+                    });
+                    const f = cardEls.get(focusId);
+                    if (f) f.body.focus({ preventScroll: true });
+                    save({ r: cards.filter((c) => revealed.has(c.id)).map((c) => c.id) });
+                    const done = count();
+                    setTimeout(() => refreshNodes(rowDone), motion ? WIPE_MS * 0.7 : 0);
+                    announce(`${ids.map((id) => cardEls.get(id).data.text).join(' ')} ${done} of ${total} uncovered.`);
+                    updateProgress(done, total);
+                };
+
+                cards.forEach((c) => {
+                    const ce = cardEls.get(c.id);
+                    if (revealed.has(c.id)) return;
+                    ce.card.classList.add('locked');
+                    ce.body.setAttribute('aria-hidden', 'true');
+                    const cover = el('button', 'cover');
+                    cover.type = 'button';
+                    const ctag = el('span', 'tag cover-tag', (c.col === 'do' ? ICONS.check : ICONS.cross));
+                    ctag.appendChild(document.createTextNode(header(c.col)));
+                    ctag.setAttribute('aria-hidden', 'true');
+                    cover.appendChild(ctag);
+                    const lines = Math.max(1, Math.min(4, Math.round(c.text.length / 46)));
+                    for (let i = 0; i < lines; i++) {
+                        const b = el('span', 'bar');
+                        b.style.width = (i === lines - 1 && lines > 1 ? 46 : BAR_WIDTHS[(i + c.rowPos) % BAR_WIDTHS.length]) + '%';
+                        cover.appendChild(b);
+                    }
+                    const hint = el('span', 'hint');
+                    const hl = el('span');
+                    hl.textContent = clean(s.revealPrompt) || 'Uncover';
+                    hint.appendChild(hl);
+                    hint.appendChild(el('span', 'arrow', c.col === 'do' ? ICONS.left : ICONS.right));
+                    if (c.col === 'do') hint.insertBefore(hint.lastChild, hl);
+                    cover.appendChild(hint);
+                    ce.card.style.setProperty('--locked-min', (40 + lines * 22 + 34) + 'px');
+                    const position = cards.filter((x) => x.col === c.col).indexOf(c) + 1;
+                    cover.setAttribute('aria-label', `${hl.textContent}: ${header(c.col)}, ${position} of ${cards.filter((x) => x.col === c.col).length}`);
+                    cover.addEventListener('click', () => {
+                        const ids = byRow ? cards.filter((x) => x.row === c.row && !revealed.has(x.id)).map((x) => x.id) : [c.id];
+                        reveal(ids, c.id);
+                    });
+                    ce.card.appendChild(cover);
+                });
+                refreshNodes(rowDone);
+                updateProgress(count(), total);
+            }
+
+            if (mode === 'step') {
+                const total = rows.length;
+                let shown = alreadyDone ? total : Math.min(Math.max(saved && saved.s ? saved.s : 1, 1), total);
+                const apply = (animateFrom) => {
+                    cards.forEach((c) => {
+                        const ce = cardEls.get(c.id);
+                        const visible = c.rowPos < shown;
+                        ce.card.classList.toggle('row-hidden', !visible);
+                        if (visible && animateFrom != null && c.rowPos >= animateFrom && motion) {
+                            ce.card.classList.remove('row-enter');
+                            void ce.card.offsetWidth;
+                            ce.card.classList.add('row-enter');
+                        }
+                    });
+                    rows.forEach((r, rowPos) => {
+                        const n = nodes.get(r.index);
+                        n.classList.toggle('row-hidden', rowPos >= shown);
+                        if (animateFrom != null && rowPos >= animateFrom && rowPos < shown && motion) {
+                            n.classList.remove('row-enter');
+                            void n.offsetWidth;
+                            n.classList.add('row-enter');
+                        }
+                    });
+                    setSpine(shown);
+                    refreshNodes((ri) => rows.findIndex((r) => r.index === ri) < shown);
+                    if (nextBtn) nextBtn.hidden = shown >= total;
+                    updateProgress(shown, total);
+                };
+                nextBtn.addEventListener('click', () => {
+                    if (shown >= total) return;
+                    const from = shown;
+                    shown += 1;
+                    apply(from);
+                    save({ s: shown });
+                    const first = cards.find((c) => c.rowPos === from);
+                    if (first) cardEls.get(first.id).body.focus({ preventScroll: false });
+                    if (shown >= total) announce(clean(s.completeMessage) || 'All rows shown.');
+                });
+                apply(null);
+            }
+
+            if (mode === 'sort') {
+                const total = cards.length;
+                const placed = {}; // id -> 1 right first time, 0 needed another try
+                if (alreadyDone) cards.forEach((c) => { placed[c.id] = 1; });
+                else if (saved && saved.p && typeof saved.p === 'object') {
+                    Object.keys(saved.p).forEach((id) => { if (cardEls.has(id)) placed[id] = saved.p[id] ? 1 : 0; });
+                }
+                const order = cards.map((c) => c.id);
+                if (s.shuffle) {
+                    for (let i = order.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [order[i], order[j]] = [order[j], order[i]];
+                    }
+                }
+                const missed = new Set();
+                const startTimes = {};
+                const count = () => Object.keys(placed).length;
+                const rowDone = (ri) => cards.filter((c) => c.row === ri).every((c) => c.id in placed);
+
+                const markMiss = (ce, chosen) => {
+                    const m = el('span', 'miss', ICONS.cross);
+                    const t = el('span');
+                    t.textContent = `You chose ${header(chosen)}`;
+                    m.appendChild(t);
+                    ce.body.appendChild(m);
+                };
+                cards.forEach((c) => {
+                    const ce = cardEls.get(c.id);
+                    if (!(c.id in placed)) {
+                        ce.card.classList.add('slot');
+                        ce.body.setAttribute('aria-hidden', 'true');
+                    }
+                });
+
+                const track = (c, choice, correct) => {
+                    if (!sdk.tracking || !sdk.tracking.isAvailable) return;
+                    const secs = Math.max(0, Math.round((performance.now() - (startTimes[c.id] || performance.now())) / 1000));
+                    try {
+                        Promise.resolve(sdk.tracking.upsertInteraction({
+                            interactionId: 'dosdonts-' + c.id,
+                            type: 'choice',
+                            description: c.text.slice(0, 250),
+                            choices: [{ id: 'do', description: doHeader }, { id: 'dont', description: dontHeader }],
+                            correctResponse: [c.col],
+                            response: [choice],
+                            result: correct ? 'correct' : 'incorrect',
+                            latency: `PT${secs}S`,
+                        })).catch(() => {});
+                    } catch (e) { /* best effort */ }
+                };
+
+                const deck = $('deck');
+                let busy = false;
+                let current = null;
+                let chip, feedbackEl;
+
+                const target = (col) => {
+                    const b = el('button', 'target is-' + col);
+                    b.type = 'button';
+                    b.appendChild(el('span', 'arrow-big', col === 'do' ? ICONS.left : ICONS.right));
+                    const t = el('span');
+                    t.textContent = header(col);
+                    b.appendChild(t);
+                    b.setAttribute('aria-describedby', 'chipText');
+                    b.addEventListener('click', () => choose(col));
+                    return b;
+                };
+
+                const buildDeck = () => {
+                    deck.innerHTML = '';
+                    chip = el('div', 'chip');
+                    chip.tabIndex = 0;
+                    chip.setAttribute('role', 'group');
+                    chip.setAttribute('aria-labelledby', 'chipCount chipText');
+                    deck.append(target('do'), chip, target('dont'));
+                    feedbackEl = el('div', 'feedback');
+                    deck.appendChild(feedbackEl);
+                    deck.addEventListener('keydown', (e) => {
+                        if (e.key === 'ArrowLeft') { e.preventDefault(); choose('do'); }
+                        if (e.key === 'ArrowRight') { e.preventDefault(); choose('dont'); }
+                    });
+                };
+
+                const showNext = () => {
+                    const nextId = order.find((id) => !(id in placed));
+                    if (!nextId) {
+                        deck.hidden = true;
+                        current = null;
+                        return false;
+                    }
+                    current = cardEls.get(nextId).data;
+                    if (!startTimes[current.id]) startTimes[current.id] = performance.now();
+                    chip.className = 'chip';
+                    chip.innerHTML = '';
+                    const cnt = el('div', 'chip-count');
+                    cnt.id = 'chipCount';
+                    cnt.textContent = `Statement ${count() + 1} of ${total}`;
+                    const tx = el('p', 'chip-text');
+                    tx.id = 'chipText';
+                    tx.textContent = current.text;
+                    chip.append(cnt, tx);
+                    if (clean(s.sortPrompt)) {
+                        const q = el('p', 'chip-question');
+                        q.textContent = clean(s.sortPrompt);
+                        chip.appendChild(q);
+                    }
+                    const keys = el('div', 'keys');
+                    keys.textContent = 'Use ← and → keys';
+                    keys.setAttribute('aria-hidden', 'true');
+                    chip.appendChild(keys);
+                    if (motion) { void chip.offsetWidth; chip.classList.add('enter'); }
+                    return true;
+                };
+
+                const choose = (col) => {
+                    if (busy || !current) return;
+                    const c = current;
+                    const correct = col === c.col;
+                    track(c, col, correct);
+                    if (!correct && s.requireCorrect) {
+                        missed.add(c.id);
+                        feedbackEl.className = 'feedback is-incorrect';
+                        feedbackEl.textContent = clean(s.incorrectFeedback) || 'Not quite. Try the other side.';
+                        announce(feedbackEl.textContent);
+                        const t = deck.querySelector('.target.is-' + col);
+                        [chip, t].forEach((n) => n.classList.remove('shake', 'nope', 'enter'));
+                        void chip.offsetWidth;
+                        chip.classList.add('shake');
+                        t.classList.add('nope');
+                        return;
+                    }
+                    busy = true;
+                    placed[c.id] = correct && !missed.has(c.id) ? 1 : 0;
+                    save({ p: placed });
+                    const verdict = correct ? (clean(s.correctFeedback) || 'Correct!') : (clean(s.incorrectFeedback) || 'Not quite.');
+                    const where = `It belongs under ${header(c.col)}.`;
+                    feedbackEl.className = 'feedback ' + (correct ? 'is-correct' : 'is-incorrect');
+                    feedbackEl.textContent = `${verdict} ${where}`;
+                    const done = count();
+                    announce(`${verdict} ${where} ${done} of ${total} sorted.${done >= total ? ' ' + clean(s.completeMessage) : ''}`);
+                    if (motion) chip.classList.add(c.col === 'do' ? 'fly-do' : 'fly-dont');
+                    setTimeout(() => {
+                        const ce = cardEls.get(c.id);
+                        if (!correct) markMiss(ce, col);
+                        openCard(ce, true);
+                        refreshNodes(rowDone);
+                        updateProgress(done, total);
+                        const more = showNext();
+                        busy = false;
+                        if (more) {
+                            const t = deck.querySelector('.target.is-' + col);
+                            if (t && deck.contains(document.activeElement)) t.focus({ preventScroll: true });
+                        } else {
+                            ce.body.focus({ preventScroll: false });
+                        }
+                    }, motion ? 280 : 0);
+                };
+
+                cards.forEach((c) => { if (c.id in placed) openCard(cardEls.get(c.id), false); });
+                buildDeck();
+                deck.hidden = false;
+                showNext();
+                refreshNodes(rowDone);
+                updateProgress(count(), total);
+            }
+        });
+    </script>
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

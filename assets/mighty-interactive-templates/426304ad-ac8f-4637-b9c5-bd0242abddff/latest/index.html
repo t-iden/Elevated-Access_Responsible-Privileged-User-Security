@@ -1,0 +1,487 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabbed reveal activity</title>
+    
+    <style>
+        :root {
+            --mhclg-teal: #00625e;
+            --mhclg-teal-muted: #518378;
+            --mhclg-blue: #08b2d5;
+            --mhclg-indigo: #333366;
+            --ink: #1d1d1d;
+            --muted: #555555;
+            --soft-bg: #f4f7f6;
+            --white: #ffffff;
+            --focus-color: #08b2d5;
+            --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.16);
+            --radius: 14px;
+        }
+
+        body {
+            background: transparent;
+            margin: 0;
+            padding: 0;
+            color: var(--ink);
+        }
+
+        .ecosystem-wrapper {
+            font: inherit;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .ecosystem-header {
+            text-align: center;
+            max-width: 880px;
+            margin: 0 auto 2.5rem;
+        }
+
+        .ecosystem-header h2 {
+            color: var(--heading-color, var(--mhclg-teal));
+            font-size: 2rem;
+            line-height: 1.2;
+            margin: 0 0 0.75rem;
+            font-weight: 700;
+        }
+
+        .rich-text {
+            font-size: 1.08rem;
+            line-height: 1.65;
+            color: var(--muted);
+        }
+
+        .rich-text > *:first-child {
+            margin-top: 0;
+        }
+
+        .rich-text > *:last-child {
+            margin-bottom: 0;
+        }
+
+        .card-container {
+            --cards-per-row: 3;
+            --card-gap: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 2.25rem var(--card-gap);
+        }
+
+        .card-container[data-columns="2"] {
+            --cards-per-row: 2;
+            --card-gap: 2rem;
+        }
+
+        .card-container[data-columns="3"] {
+            --cards-per-row: 3;
+            --card-gap: 1.5rem;
+        }
+
+        .card-container[data-columns="4"] {
+            --cards-per-row: 4;
+            --card-gap: 1rem;
+        }
+
+        .card {
+            position: relative;
+            margin-top: 42px;
+            flex: 0 1 calc((100% - (var(--cards-per-row) - 1) * var(--card-gap)) / var(--cards-per-row));
+            max-width: calc((100% - (var(--cards-per-row) - 1) * var(--card-gap)) / var(--cards-per-row));
+            min-width: 0;
+        }
+
+        .card-container[data-columns="3"] .card-button {
+            padding-inline: 1.25rem;
+        }
+
+        .card-container[data-columns="4"] .card-button {
+            padding-inline: 1rem;
+        }
+
+        .card-button {
+            position: relative;
+            width: 100%;
+            min-height: 150px;
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 2.2rem 1.5rem 1.25rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid rgba(0, 98, 94, 0.12);
+            font-family: inherit;
+            color: var(--ink);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card-button:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-button:focus-visible {
+            outline: 4px solid var(--focus-color);
+            outline-offset: 5px;
+        }
+
+        .tab {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 76%;
+            height: 36px;
+            border-radius: 12px 12px 0 0;
+            background: var(--tab-color, var(--mhclg-teal));
+            color: var(--tab-color, var(--mhclg-teal));
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .tab::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: -14px;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 14px solid currentColor;
+        }
+
+        .card h3 {
+            margin: 0 0 0.9rem;
+            color: var(--heading-color, var(--mhclg-teal));
+            font-size: 1.28rem;
+            line-height: 1.25;
+            font-weight: 700;
+        }
+
+        .hint {
+            font-size: 0.94rem;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        .content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+        }
+
+        .content .rich-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #333333;
+            padding-top: 0.5rem;
+        }
+
+        .card.active .content {
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 0.35rem;
+        }
+
+        .card.active .hint,
+        .card.closing .hint {
+            display: none;
+        }
+
+        .closing {
+            display: none;
+            margin: 5rem auto 0;
+            max-width: 920px;
+            text-align: center;
+            background: var(--takeaway-background, transparent);
+            border: 0;
+            border-inline-start: 6px solid var(--takeaway-accent, var(--mhclg-teal));
+            border-inline-end: 6px solid var(--takeaway-accent, var(--mhclg-teal));
+            box-sizing: border-box;
+            border-radius: 16px;
+            padding: 1.35rem 1.6rem;
+            color: var(--ink);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .card-container {
+                --cards-per-row: 2;
+                --card-gap: 1.5rem;
+            }
+
+            .card {
+                flex-basis: calc((100% - var(--card-gap)) / 2);
+                max-width: calc((100% - var(--card-gap)) / 2);
+            }
+        }
+
+        @media (max-width: 680px) {
+            body {
+                padding: 1.25rem;
+            }
+
+            .ecosystem-header h2 {
+                font-size: 1.65rem;
+            }
+
+            .rich-text,
+            .closing {
+                font-size: 1rem;
+            }
+
+            .card-container {
+                gap: 2rem;
+            }
+
+            .card {
+                width: 100%;
+                max-width: 100%;
+                flex-basis: 100%;
+                margin-top: 38px;
+            }
+
+            .card-container[data-columns] .card-button {
+                padding-inline: 1.5rem;
+            }
+        }
+    </style>
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+    <section class="ecosystem-wrapper" aria-labelledby="ecosystem-title">
+        <div class="ecosystem-header">
+            <h2 id="ecosystem-title"></h2>
+            <div id="intro-text" class="rich-text"></div>
+        </div>
+
+        <div class="card-container" id="card-container" aria-label="Reveal items"></div>
+
+        <div class="closing"><h3 id="closing-heading">Key takeaway</h3><div class="rich-text" id="closing-text"></div></div>
+        <p class="sr-only" id="completion-status" aria-live="polite"></p>
+    </section>
+
+    <script>
+        const defaultState = {
+            heading: "Placeholder heading",
+            introduction: "<p>Placeholder introduction text goes here. Use this area to briefly explain what the learner should do and what they will discover by selecting each item below.</p>",
+            closingHeading: "Key takeaway",
+            closing: "<p>Placeholder closing reveal text goes here. Use this final area to summarise the main takeaway after the learner has explored the items above.</p>",
+            focusColor: "#08b2d5",
+            headingColor: "#00625e",
+            takeawayAccentColor: "#00625e",
+            takeawayBackgroundColor: "",
+            cardsPerRow: "3",
+            items: [
+                {
+                    title: "Placeholder item one",
+                    tabColor: "#00625e",
+                    body: "<p>Placeholder reveal text for item one. Replace this with the key message, explanation, or feedback you want to show.</p>"
+                },
+                {
+                    title: "Placeholder item two",
+                    tabColor: "#08b2d5",
+                    body: "<p>Placeholder reveal text for item two. Replace this with the key message, explanation, or feedback you want to show.</p>"
+                },
+                {
+                    title: "Placeholder item three",
+                    tabColor: "#333366",
+                    body: "<p>Placeholder reveal text for item three. Replace this with the key message, explanation, or feedback you want to show.</p>"
+                }
+            ]
+        };
+
+        const sdk = window.mightyInteractiveSdk;
+
+        function setRichText(element, html, fallback) {
+            element.innerHTML = html && html.trim() ? html : fallback;
+        }
+
+        function stripHtml(html) {
+            const div = document.createElement("div");
+            div.innerHTML = html || "";
+            return div.textContent.trim();
+        }
+
+        function safeColor(value, fallback) {
+            return /^#[0-9a-fA-F]{6}$/.test(value || "") ? value : fallback;
+        }
+
+        function render(state) {
+            const heading = document.getElementById("ecosystem-title");
+            const intro = document.getElementById("intro-text");
+            const closing = document.getElementById("closing-text");
+            const container = document.getElementById("card-container");
+            const completionStatus = document.getElementById("completion-status");
+            const viewedCards = new Set();
+            let completionSent = false;
+
+            document.documentElement.style.setProperty("--focus-color", safeColor(state.focusColor, defaultState.focusColor));
+            document.documentElement.style.setProperty("--heading-color", safeColor(state.headingColor, "#00625e"));
+            document.documentElement.style.setProperty("--takeaway-accent", safeColor(state.takeawayAccentColor, "#00625e"));
+            document.documentElement.style.setProperty("--takeaway-background", safeColor(state.takeawayBackgroundColor, "transparent") || "transparent");
+            heading.textContent = state.heading || defaultState.heading;
+            setRichText(intro, state.introduction, defaultState.introduction);
+            document.getElementById("closing-heading").textContent = state.closingHeading || defaultState.closingHeading;
+            setRichText(closing, state.closing, defaultState.closing);
+
+            const items = Array.isArray(state.items) && state.items.length ? state.items : defaultState.items;
+            const cardsPerRow = ["2", "3", "4"].includes(String(state.cardsPerRow)) ? String(state.cardsPerRow) : defaultState.cardsPerRow;
+            container.dataset.columns = cardsPerRow;
+            container.innerHTML = "";
+
+            items.forEach((item, index) => {
+                const rawTitle = item.title || `Item ${index + 1}`;
+                const plainTitle = stripHtml(rawTitle) || `Item ${index + 1}`;
+                const contentId = `content-card-${index}`;
+                const titleId = `title-card-${index}`;
+                const tabColor = safeColor(item.tabColor, defaultState.items[index % defaultState.items.length].tabColor);
+
+                const card = document.createElement("div");
+                card.className = "card";
+                card.style.setProperty("--tab-color", tabColor);
+
+                const button = document.createElement("button");
+                button.className = "card-button";
+                button.type = "button";
+                button.setAttribute("aria-expanded", "false");
+                button.setAttribute("aria-controls", contentId);
+                button.setAttribute("aria-label", `Expand ${plainTitle}`);
+
+                button.innerHTML = `
+                    <span class="tab" aria-hidden="true"></span>
+                    <h3 id="${titleId}"></h3>
+                    <p class="hint">Select to explore</p>
+                    <div class="content" id="${contentId}" role="region" aria-labelledby="${titleId}">
+                        <div class="rich-text"></div>
+                    </div>
+                `;
+
+                button.querySelector("h3").textContent = rawTitle;
+                setRichText(button.querySelector(".content .rich-text"), item.body, "<p>Add reveal text for this item.</p>");
+
+                function setExpanded(expanded) {
+                    const content = button.querySelector(".content");
+
+                    if (expanded) {
+                        card.classList.remove("closing");
+                        card.classList.add("active");
+                    } else if (card.classList.contains("active")) {
+                        card.classList.add("closing");
+                        card.classList.remove("active");
+
+                        let collapseFinished = false;
+                        const finishCollapse = () => {
+                            if (collapseFinished) return;
+                            collapseFinished = true;
+                            card.classList.remove("closing");
+                        };
+
+                        content.addEventListener("transitionend", (event) => {
+                            if (event.propertyName === "max-height") finishCollapse();
+                        }, { once: true });
+
+                        window.setTimeout(finishCollapse, 400);
+                    } else {
+                        card.classList.remove("closing");
+                    }
+
+                    button.setAttribute("aria-expanded", String(expanded));
+                    button.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} ${plainTitle}`);
+
+                    if (expanded) {
+                        viewedCards.add(index);
+                        if (!completionSent && viewedCards.size === items.length) {
+                            completionSent = true;
+                            document.getElementById("closing-text").style.display = "block";
+                            document.querySelector(".closing").style.display="block";
+                            document.querySelector(".closing").classList.add("revealed");
+                            completionStatus.textContent = "Activity complete.";
+                            sdk.markAsComplete();
+                        }
+                    }
+                }
+
+                button._setExpanded = setExpanded;
+
+                button.addEventListener("click", () => {
+                    const willExpand = button.getAttribute("aria-expanded") !== "true";
+                    if (willExpand && state.singleOpen) {
+                        document.querySelectorAll(".card-button").forEach(otherBtn => {
+                            if (otherBtn !== button && otherBtn.getAttribute("aria-expanded") === "true") {
+                                otherBtn._setExpanded(false);
+                            }
+                        });
+                    }
+                    setExpanded(willExpand);
+                });
+
+                button.addEventListener("keydown", (event) => {
+                    const buttons = Array.from(document.querySelectorAll(".card-button"));
+                    const currentIndex = buttons.indexOf(button);
+
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        setExpanded(false);
+                        return;
+                    }
+
+                    if (["ArrowRight", "ArrowDown"].includes(event.key)) {
+                        event.preventDefault();
+                        buttons[(currentIndex + 1) % buttons.length].focus();
+                    }
+
+                    if (["ArrowLeft", "ArrowUp"].includes(event.key)) {
+                        event.preventDefault();
+                        buttons[(currentIndex - 1 + buttons.length) % buttons.length].focus();
+                    }
+
+                    if (event.key === "Home") {
+                        event.preventDefault();
+                        buttons[0].focus();
+                    }
+
+                    if (event.key === "End") {
+                        event.preventDefault();
+                        buttons[buttons.length - 1].focus();
+                    }
+                });
+
+                card.appendChild(button);
+                container.appendChild(card);
+            });
+        }
+
+        sdk.onSdkReady(async () => {
+            const state = await sdk.state.getState(defaultState, 2000);
+            render(state);
+        });
+    </script>
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

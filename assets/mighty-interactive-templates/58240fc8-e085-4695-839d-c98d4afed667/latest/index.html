@@ -1,0 +1,394 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge Check</title>
+  
+  <style>
+    :root {
+      --bg:           transparent;
+      --card:         #ffffff;
+      --card-border:  #E2E8F0;
+      --card-text:    #1E293B;
+      --q-color:      #0F172A;
+      --radius:       12px;
+      --font:         'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+    }
+
+    #app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+    }
+
+    /* ── Question ── */
+    .question-wrap {
+      margin-bottom: 24px;
+    }
+    .question-instruction {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--q-color);
+      opacity: 0.45;
+      margin-bottom: 8px;
+    }
+    .question-title {
+      font-size: clamp(1rem, 3vw, 1.25rem);
+      font-weight: 700;
+      color: var(--q-color);
+      line-height: 1.45;
+    }
+
+    /* ── Choice list ── */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      /* list semantics for AT */
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* ── Single choice card ── */
+    .choice-item {
+      border-radius: var(--radius);
+      border: 2px solid var(--card-border);
+      background: var(--card);
+      overflow: hidden;
+      transition: border-color 0.22s ease, background 0.22s ease,
+                  box-shadow 0.22s ease, transform 0.18s ease;
+      cursor: pointer;
+      outline: none;
+    }
+    .choice-item:focus-visible {
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.45);
+    }
+
+    /* hover on any unselected choice — always available */
+    .choice-item:not(.selected):hover {
+      border-color: #94A3B8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    /* ── Answer row ── */
+    .choice-answer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+    }
+
+    /* radio indicator */
+    .choice-radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #CBD5E1;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .choice-radio::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: transparent;
+      transition: background 0.2s;
+    }
+    .choice-item.selected .choice-radio {
+      border-color: currentColor;
+    }
+    .choice-item.selected .choice-radio::after {
+      background: currentColor;
+    }
+
+    .choice-text {
+      font-size: clamp(0.88rem, 2vw, 0.98rem);
+      font-weight: 500;
+      color: var(--card-text);
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .choice-status-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      display: none;
+    }
+    .choice-item.selected .choice-status-icon { display: block; }
+
+    /* ── Feedback panel ── */
+    .choice-feedback {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.25s ease;
+      opacity: 0;
+    }
+    .choice-item.selected .choice-feedback {
+      max-height: 300px;
+      opacity: 1;
+    }
+
+    .choice-feedback-inner {
+      padding: 14px 18px 18px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .feedback-badge {
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* bg set per-choice via inline style */
+    }
+
+    .feedback-text { flex: 1; min-width: 0; }
+
+    .feedback-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .feedback-body {
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    /* ── Reduced motion ── */
+    @media (prefers-reduced-motion: reduce) {
+      .choice-item,
+      .choice-feedback { transition: none !important; }
+      .choice-item:not(.selected):not(.dimmed):hover {
+        transform: none;
+      }
+    }
+  </style>
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+<div id="app">
+  <div class="question-wrap">
+    <div class="question-instruction" id="instruction"></div>
+    <div class="question-title" id="questionTitle"></div>
+  </div>
+  <ul class="choices" id="choices" role="radiogroup" aria-labelledby="questionTitle"></ul>
+</div>
+
+<script>
+(function () {
+  var sdk = window.mightyInteractiveSdk;
+
+  sdk.onSdkReady(async function () {
+    var cfg = await sdk.state.getState({
+      questionTitle:   'Which is the clearest performance problem statement?',
+      instructionText: 'Select the best answer',
+      colorBg:          '',
+      colorCard:        '#ffffff',
+      colorCardBorder:  '#E2E8F0',
+      colorCardText:    '#1E293B',
+      colorQuestion:    '#0F172A',
+      choices: [
+        {
+          answerText:        'Agents need to understand the updated refund policy.',
+          isCorrect:         false,
+          feedbackTitle:     'Not Quite',
+          feedbackBody:      'This describes a knowledge gap, not the actual performance problem. Focus on observable behaviour and its impact.',
+          feedbackIcon:      '💡',
+          feedbackBg:        '#FFF7ED',
+          feedbackBorder:    '#FED7AA',
+          feedbackBadgeBg:   '#FFEDD5',
+          feedbackTitleColor:'#9A3412',
+          feedbackBodyColor: '#7C2D12'
+        },
+        {
+          answerText:        'Agents are giving inconsistent refund guidance, leading to more complaints and avoidable escalations.',
+          isCorrect:         true,
+          feedbackTitle:     'Best Move',
+          feedbackBody:      'This is a strong performance problem statement — it names the behaviour, links it to business impact, and avoids jumping to a training solution.',
+          feedbackIcon:      '🎯',
+          feedbackBg:        '#F0FDF4',
+          feedbackBorder:    '#86EFAC',
+          feedbackBadgeBg:   '#DCFCE7',
+          feedbackTitleColor:'#166534',
+          feedbackBodyColor: '#14532D'
+        },
+        {
+          answerText:        'The support team needs a 45-minute compliance course.',
+          isCorrect:         false,
+          feedbackTitle:     'Risky Shortcut',
+          feedbackBody:      'This is a solution, not a problem statement. Jumping to a solution before diagnosing the problem risks solving the wrong thing.',
+          feedbackIcon:      '⚠️',
+          feedbackBg:        '#FFF7ED',
+          feedbackBorder:    '#FED7AA',
+          feedbackBadgeBg:   '#FFEDD5',
+          feedbackTitleColor:'#9A3412',
+          feedbackBodyColor: '#7C2D12'
+        },
+        {
+          answerText:        'The refund policy is too long.',
+          isCorrect:         false,
+          feedbackTitle:     'Too Vague',
+          feedbackBody:      'This is an opinion about a resource, not a description of the performance problem. A good problem statement focuses on what people do and the impact.',
+          feedbackIcon:      '❌',
+          feedbackBg:        '#FFF1F2',
+          feedbackBorder:    '#FECDD3',
+          feedbackBadgeBg:   '#FFE4E6',
+          feedbackTitleColor:'#9F1239',
+          feedbackBodyColor: '#881337'
+        }
+      ]
+    });
+
+    /* Apply CSS vars */
+    var R = document.documentElement;
+    R.style.setProperty('--bg',          cfg.colorBg && cfg.colorBg.trim() ? cfg.colorBg : 'transparent');
+    R.style.setProperty('--card',        cfg.colorCard       || '#ffffff');
+    R.style.setProperty('--card-border', cfg.colorCardBorder || '#E2E8F0');
+    R.style.setProperty('--card-text',   cfg.colorCardText   || '#1E293B');
+    R.style.setProperty('--q-color',     cfg.colorQuestion   || '#0F172A');
+
+    /* Question text */
+    var instrEl = document.getElementById('instruction');
+    var qtEl    = document.getElementById('questionTitle');
+    instrEl.textContent = cfg.instructionText || '';
+    instrEl.style.display = cfg.instructionText && cfg.instructionText.trim() ? '' : 'none';
+    qtEl.textContent = cfg.questionTitle || '';
+
+    var choices   = Array.isArray(cfg.choices) && cfg.choices.length ? cfg.choices : [];
+    var listEl    = document.getElementById('choices');
+    var choiceEls = [];
+    var answered  = false;
+
+    choices.forEach(function (c, i) {
+      var li = document.createElement('li');
+      li.className = 'choice-item';
+      li.setAttribute('tabindex', '0');
+      li.setAttribute('role', 'radio');
+      li.setAttribute('aria-checked', 'false');
+      li.setAttribute('aria-label', c.answerText || ('Choice ' + (i + 1)));
+
+      /* Build inner HTML */
+      li.innerHTML =
+        '<div class="choice-answer">' +
+          '<div class="choice-radio" aria-hidden="true"></div>' +
+          '<div class="choice-text">' + esc(c.answerText || '') + '</div>' +
+          '<div class="choice-status-icon" aria-hidden="true">' + esc(c.feedbackIcon || (c.isCorrect ? '✅' : '❌')) + '</div>' +
+        '</div>' +
+        '<div class="choice-feedback" role="status">' +
+          '<div class="choice-feedback-inner">' +
+            '<div class="feedback-badge" style="background:' + (c.feedbackBadgeBg || '#E2E8F0') + '">' +
+              esc(c.feedbackIcon || (c.isCorrect ? '✅' : '❌')) +
+            '</div>' +
+            '<div class="feedback-text">' +
+              '<div class="feedback-title" style="color:' + (c.feedbackTitleColor || '#1E293B') + '">' +
+                esc(c.feedbackTitle || (c.isCorrect ? 'Correct!' : 'Not Quite')) +
+              '</div>' +
+              '<div class="feedback-body" style="color:' + (c.feedbackBodyColor || '#475569') + '">' +
+                esc(c.feedbackBody || '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      /* Apply selected-state colors inline when selected */
+      function applySelectedStyle() {
+        li.style.background    = c.feedbackBg     || (c.isCorrect ? '#F0FDF4' : '#FFF1F2');
+        li.style.borderColor   = c.feedbackBorder || (c.isCorrect ? '#86EFAC' : '#FECDD3');
+        /* radio dot color via currentColor trick */
+        var radio = li.querySelector('.choice-radio');
+        radio.style.color       = c.feedbackBorder || (c.isCorrect ? '#22C55E' : '#F43F5E');
+        radio.style.borderColor = c.feedbackBorder || (c.isCorrect ? '#22C55E' : '#F43F5E');
+      }
+
+      function select() {
+        /* Deselect all — no guard, always allow switching */
+        choiceEls.forEach(function (el) {
+          el.classList.remove('selected');
+          el.setAttribute('aria-checked', 'false');
+          el.style.background  = '';
+          el.style.borderColor = '';
+          var r = el.querySelector('.choice-radio');
+          if (r) { r.style.color = ''; r.style.borderColor = ''; }
+        });
+
+        /* Select this one */
+        li.classList.add('selected');
+        li.setAttribute('aria-checked', 'true');
+        applySelectedStyle();
+
+        answered = true;
+        sdk.markAsComplete();
+
+        /* Track interaction */
+        if (sdk.tracking && sdk.tracking.isAvailable) {
+          sdk.tracking.upsertInteraction({
+            interactionId: 'knowledge-check-q1',
+            type:          'choice',
+            description:   cfg.questionTitle || 'Knowledge check',
+            choices:       choices.map(function (ch, idx) {
+              return { id: String(idx), description: ch.answerText || '' };
+            }),
+            correctResponse: choices.reduce(function (acc, ch, idx) {
+              if (ch.isCorrect) acc.push(String(idx)); return acc;
+            }, []),
+            response: [String(i)],
+            result:   c.isCorrect ? 'correct' : 'incorrect',
+            latency:  'PT0S'
+          });
+        }
+      }
+
+      li.addEventListener('click', select);
+      li.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }
+        /* Arrow key navigation */
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          choiceEls[(i + 1) % choiceEls.length].focus();
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          choiceEls[(i - 1 + choiceEls.length) % choiceEls.length].focus();
+        }
+      });
+
+      listEl.appendChild(li);
+      choiceEls.push(li);
+    });
+  });
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+}());
+</script>
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

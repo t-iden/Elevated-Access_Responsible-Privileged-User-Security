@@ -1,0 +1,1870 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+
+<style>
+  html { font-size: 10px; }
+
+  /* WCAG 2.4.1 — Skip link */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 9999;
+    background: var(--color-principale);
+    color: #fff;
+    padding: 0.8rem 1.6rem;
+    font-weight: 700;
+    border-radius: 0 0 var(--radius) var(--radius);
+    text-decoration: none;
+    font-size: 1.6rem;
+  }
+  .skip-link:focus {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  :root {
+    --blue:        #006CB6;
+    --cyan:        #04C1F5;
+    --rose:        #F04F74;
+    --blue-dark:   #00548e;
+    --cyan-dark:   #02a0cc;
+    --rose-dark:   #cc3358;
+
+    --color-principale:  var(--blue);
+    --color-accent:      var(--cyan);
+
+    --color-bg:           #ffffff;
+    --color-surface:      #f4f6f9;
+    --color-text:         #1a1a2e;
+    --color-muted:        #555;
+
+    --color-draggable-bg:     #ffffff;
+    --color-draggable-border: var(--color-accent);
+    --color-zone:             #eef2f7;
+    --color-border:           #c8d0dc;
+    --color-drop-hover:       #e0f4fe;
+
+    --color-correct:   #19a84a;
+    --color-incorrect: var(--rose);
+    --color-result-ok: var(--color-correct);
+    --color-result-ko: var(--color-incorrect);
+
+    --gap-main:   2rem;
+    --radius:     10px;
+    --min-height: 220px;
+    --container-width: 900px;
+    /* Card + zones (when ≤3) use the 1/3 size; 4 zones use the smaller 1/4 size */
+    --cell-width: calc((var(--container-width) - 2 * 1rem) / 3);
+    --cell-width-4: calc((var(--container-width) - 3 * 1rem) / 4);
+    --zone-width: var(--cell-width);
+    /* Course fonts: Mighty sets --mighty-theme-* in the iframe */
+    --font-title: var(--mighty-theme-heading-font-family, inherit);
+    --font-instructions: var(--mighty-theme-body-font-family, inherit);
+    --font-items-zones: var(--mighty-theme-body-font-family, inherit);
+    --font-size-title: 2.4rem;
+    --font-size-instructions: 1.8rem;
+    --font-size-items-zones: 1.8rem;
+    --font-feedback: var(--mighty-theme-body-font-family, inherit);
+    --font-size-feedback: 1.8rem;
+    --font-results-btn: var(--mighty-theme-subheading-font-family, var(--mighty-theme-heading-font-family, inherit));
+    --font-size-results-btn: 1.8rem;
+    --font-results-panel: var(--mighty-theme-body-font-family, inherit);
+    --font-size-results-panel: 1.8rem;
+    --font-size-results-title: 2.4rem;
+    --font-size-results-score: 2.0rem;
+    --font-restart-btn: var(--mighty-theme-subheading-font-family, var(--mighty-theme-heading-font-family, inherit));
+    --font-size-restart-btn: 1.8rem;
+    --color-items-zones-text: var(--color-principale);
+    --color-consigne: var(--color-principale);
+    --color-title-text: var(--color-principale);
+    --color-results-text: var(--color-principale);
+
+    /* Preset themes */
+    --theme-light-bg:      #ffffff;
+    --theme-light-surface: #f4f6f9;
+    --theme-light-text:    #1a1a2e;
+    --theme-light-muted:   #555555;
+    --theme-light-border:  #c8d0dc;
+
+    --theme-dark-bg:      #1a1a2e;
+    --theme-dark-surface: #252540;
+    --theme-dark-text:    #e8eaf0;
+    --theme-dark-muted:   #a0a8be;
+    --theme-dark-border:  #3a3a5c;
+
+    --theme-neutral-bg:      #f5f0eb;
+    --theme-neutral-surface: #ede8e2;
+    --theme-neutral-text:    #2c2416;
+    --theme-neutral-muted:   #6b5e4e;
+    --theme-neutral-border:  #c5b8a8;
+  }
+
+  /* Room for the card shadow and focus rings comes from the host (sdk.setBleed), not from fixed padding */
+  body {
+    font-family: var(--mighty-theme-body-font-family, inherit);
+    margin: 0;
+    padding: var(--mighty-bleed-top, 0px) var(--mighty-bleed-right, 0px) var(--mighty-bleed-bottom, 0px) var(--mighty-bleed-left, 0px);
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  .container {
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-main);
+  }
+
+  /* ── Header ───────────────────────────────────────────────────────── */
+  .activity-title {
+    font-family: var(--font-title);
+    font-size: var(--font-size-title);
+    /* Rich text heading: normal weight so bold stays under the editor's control */
+    font-weight: 400;
+    color: var(--color-title-text);
+    margin: 0 0 0.5rem;
+    border-left: 5px solid var(--color-accent);
+    padding-left: 1.2rem;
+    min-height: 40px;
+  }
+
+  .activity-title :is(p, h1, h2, h3, h4, h5, h6) { font-weight: inherit; font-size: inherit; }
+
+  .activity-instructions {
+    font-family: var(--font-instructions);
+    font-size: var(--font-size-instructions);
+    color: var(--color-consigne);
+    margin: 0;
+    padding-left: 1.7rem;
+    min-height: 40px;
+  }
+
+  /* ── Card deck area ───────────────────────────────────────────────── */
+  /* Deck area: card centred, fixed width */
+  #deck-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 1rem;
+  }
+
+  /* Counter above the card */
+  #card-counter {
+    align-self: flex-end;
+    font-size: 1.4rem;
+    color: var(--color-muted);
+    font-family: var(--mighty-theme-subheading-font-family, var(--mighty-theme-heading-font-family, inherit));
+    margin-bottom: 0.5rem;
+  }
+
+  /* Fixed-width card — never resizes */
+  #draggables {
+    width: var(--cell-width);
+    max-width: 100%;
+    position: relative;
+    min-height: var(--min-height);
+  }
+
+  /* Next card revealed in place, behind the dragged card */
+  .next-card-peek {
+    position: absolute;
+    inset: 0;
+    font-family: var(--font-items-zones);
+    font-size: var(--font-size-items-zones);
+    font-weight: 600;
+    color: var(--color-items-zones-text);
+    background: var(--color-draggable-bg);
+    border: none;
+    border-top: 5px solid var(--color-draggable-border);
+    border-radius: var(--radius-enonce, var(--radius));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 2rem 1.8rem 1.6rem;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    z-index: 0;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.10);
+  }
+
+  .next-card-peek.visible { opacity: 1; }
+
+  /* Current card sits above the peek */
+  .draggable {
+    position: relative;
+    z-index: 1;
+  }
+
+
+
+  /* The draggable card — fills its wrapper (width set via JS) */
+  .draggable {
+    font-family: var(--font-items-zones);
+    width: 100%;
+    min-height: var(--min-height);
+    border: none;
+    border-top: 5px solid var(--color-draggable-border);
+    border-radius: var(--radius-enonce, var(--radius));
+    background: var(--color-draggable-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: var(--font-size-items-zones);
+    color: var(--color-items-zones-text);
+    font-weight: 600;
+    /* Extra bottom padding keeps text clear of the absolute ::after indicator */
+    padding: 2rem 1.8rem 3rem;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.13);
+    transition: box-shadow 0.2s, transform 0.15s;
+    user-select: none;
+    overflow: visible;
+    /* rotation applied via JS */
+  }
+
+  /* Drag handle indicator — injected in JS */
+  .drag-handle {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    pointer-events: none;
+  }
+  .drag-handle span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: #aab4c0;
+    border-radius: 1px;
+  }
+
+  .cursor-style-hand .draggable { cursor: grab; }
+  .cursor-style-hand .drag-clone { cursor: grabbing; }
+  body.dragging-hand, body.dragging-hand * { cursor: grabbing !important; }
+
+  .cursor-style-drag .draggable {
+    cursor: move;
+    padding-bottom: 2rem;
+  }
+  .cursor-style-drag .drag-clone { cursor: move; }
+  body.dragging-move, body.dragging-move * { cursor: move !important; }
+
+  .draggable:focus {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Pointer-drag: the card becomes a floating clone that follows the cursor.
+     The original stays in place but is hidden so the next card shows through. */
+  .draggable.dragging-source {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+
+  /* The floating clone that follows the pointer — fully opaque, no transparency */
+  .drag-clone {
+    position: fixed;
+    z-index: 1000;
+    margin: 0;
+    pointer-events: none;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+    transform: scale(1.03);
+    transition: none;
+    opacity: 1;
+  }
+
+  /* drag-handle visible sur le clone */
+
+  /* Wrong-drop return: card shown in error state, then flies back to the pile */
+  .card-return-error {
+    border-top: 5px solid var(--color-incorrect) !important;
+    background: var(--color-retro-incorrect-bg, #fdf0f3);
+    color: var(--color-incorrect);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-incorrect) 28%, transparent),
+      0 16px 40px rgba(240, 79, 116, 0.22);
+    animation: cardErrorShake 0.55s ease-in-out;
+  }
+
+  .card-return-error.card-return-fly {
+    animation: none;
+    transition:
+      left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.55s ease;
+    transform: scale(1) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.13);
+  }
+
+  @keyframes cardErrorShake {
+    0%, 100% { transform: scale(1.03) translateX(0); }
+    15%      { transform: scale(1.03) translateX(-8px); }
+    30%      { transform: scale(1.03) translateX(8px); }
+    45%      { transform: scale(1.03) translateX(-5px); }
+    60%      { transform: scale(1.03) translateX(5px); }
+    75%      { transform: scale(1.03) translateX(-2px); }
+    90%      { transform: scale(1.03) translateX(2px); }
+  }
+
+  .game-locked .dropzone,
+  .game-locked .draggable { pointer-events: none; }
+
+  /* ── Drop zones ───────────────────────────────────────────────────── */
+  /* Fixed-size zones that wrap; the NUMBER per row adapts to width */
+  .dropzones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  /* 2 zones: wider horizontal gap ONLY while both zones fit side by side.
+     Once they wrap to a vertical stack (narrow viewport / 2-category layout),
+     fall back to the default 1rem gap so the vertical spacing matches the
+     3- and 4-zone layouts. */
+  @media (min-width: 830px) {
+    .dropzones.zones-2 { gap: calc(var(--cell-width) * 2 / 3); }
+  }
+
+  /* Full width with 4 zones: shrink so all 4 fit on one line.
+     Below this width, 4 zones keep the card size and wrap (2 per row, then 1). */
+  @media (min-width: 940px) {
+    .dropzones.zones-4 .dropzone { width: var(--cell-width-4); }
+  }
+
+  .dropzone {
+    font-family: var(--font-items-zones);
+    position: relative;
+    /* Same fixed width as the card; wraps to multiple rows when too narrow */
+    flex: 0 0 auto;
+    width: var(--cell-width);
+    max-width: 100%;
+    min-height: var(--min-height);
+    border: 2px dashed var(--color-border-zone, var(--color-border));
+    border-radius: var(--radius-zone, var(--radius));
+    background: var(--color-zone);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: var(--font-size-items-zones);
+    color: var(--color-items-zones-text);
+    font-weight: 700;
+    padding: 1rem;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .dropzone:focus {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .dropzone.over {
+    background: var(--color-drop-hover);
+    border-color: var(--color-principale);
+    border-style: solid;
+  }
+
+  .dropzone.keyboard-target {
+    outline: 3px dashed var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* Placed item inside zone — matches the card text exactly */
+  .placed-item {
+    font-family: var(--font-items-zones);
+    font-size: var(--font-size-items-zones);
+    font-weight: 600;
+    color: var(--color-items-zones-text);
+    opacity: 1;
+    padding: 0.4rem;
+  }
+
+  .correct   { border-color: var(--color-correct)  !important; border-style: solid !important; }
+  .incorrect { border-color: var(--color-incorrect) !important; border-style: solid !important; }
+
+  .zone-label {
+    font-weight: 700;
+    font-size: var(--font-size-items-zones);
+    color: var(--color-items-zones-text);
+    min-height: 40px;
+  }
+
+  .zone-icon {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .zone-icon.ok { background: var(--color-correct); }
+  .zone-icon.ko { background: var(--color-incorrect); }
+
+  /* ── Feedback ─────────────────────────────────────────────────────── */
+  #feedback {
+    font-family: var(--font-feedback);
+    font-size: var(--font-size-feedback);
+    font-weight: 600;
+    text-align: center;
+    margin-top: 0.5rem;
+    min-height: 2.5rem;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    padding: 0.8rem 1.2rem;
+    border-radius: var(--radius-retro, var(--radius));
+    border-width: var(--border-retro, 0px);
+    border-style: solid;
+  }
+
+  #feedback.show { opacity: 1; }
+  #feedback.fb-correct {
+    background: var(--color-retro-correct-bg, #eafaf1);
+    color: var(--color-correct);
+    border-color: var(--color-retro-correct-border, transparent);
+  }
+  #feedback.fb-incorrect {
+    background: var(--color-retro-incorrect-bg, #fdf0f3);
+    color: var(--color-incorrect);
+    border-color: var(--color-retro-incorrect-border, transparent);
+  }
+
+  #kbd-hint {
+    font-size: 1.4rem;
+    text-align: center;
+    color: var(--color-muted);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #kbd-hint.show { opacity: 1; }
+
+  /* ── Buttons ─────────────────────────────────────────────────────── */
+  /* ── Inline end widget — same dimensions as #draggables ───────────── */
+  #inline-end {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    width: var(--cell-width);
+    max-width: 100%;
+    min-height: var(--min-height);
+  }
+
+  #inline-score {
+    font-family: var(--font-results-panel);
+    font-size: var(--font-size-results-score);
+    font-weight: 700;
+    color: var(--color-results-text);
+    margin: 0;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  #replayBtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    /* WCAG 2.5.5 — minimum 44×44px touch target */
+    padding: 0.8rem 1.6rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .replay-label {
+    display: block;
+    text-align: center;
+    font-family: var(--font-restart-btn);
+    font-size: var(--font-size-restart-btn);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--color-results-text);
+  }
+
+  .replay-icon {
+    display: block;
+    text-align: center;
+    font-size: 2.8rem;
+    color: var(--color-results-text);
+    line-height: 1;
+    transition: transform 0.3s ease;
+  }
+
+  #replayBtn:hover .replay-icon,
+  #restartBtn:hover .replay-icon { transform: rotate(-45deg); }
+
+  /* ── Results screen ──────────────────────────────────────────────── */
+  #resultScreen {
+    display: none;
+    padding: var(--gap-main);
+    background: var(--color-surface);
+    border: 1px solid #ddd;
+    border-radius: var(--radius);
+    font-family: var(--font-results-panel);
+    font-size: var(--font-size-results-panel);
+    color: var(--color-results-text);
+  }
+
+  #resultScreen h2 {
+    font-family: var(--font-title);
+    font-size: var(--font-size-results-title);
+    font-weight: 800;
+    color: var(--color-results-text);
+    margin-top: 0;
+    min-height: 40px;
+  }
+
+  .score-box {
+    background: #eafaf1;
+    border: 1px solid #cde;
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--font-size-results-score);
+    font-weight: 600;
+  }
+
+  .pill {
+    background: var(--color-correct);
+    color: #fff;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: calc(var(--font-size-results-panel) * 1.04);
+    min-width: 52px;
+    text-align: center;
+  }
+
+  .progress-bar {
+    height: 12px;
+    border-radius: 999px;
+    background: #ddd;
+    margin-top: 0.8rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--color-correct);
+    width: 0%;
+    transition: width 0.6s ease;
+  }
+
+  .result-card {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    margin-top: 1rem;
+    font-size: var(--font-size-results-panel);
+  }
+
+  .result-title { margin: 0 0 0.6rem; font-size: var(--font-size-results-panel); font-weight: 700; }
+  .answer { margin: 0.35rem 0; }
+  .label  { color: var(--color-muted); }
+  .val    { font-weight: 700; }
+  .val.ok { color: var(--color-result-ok); }
+  .val.ko { color: var(--color-result-ko); }
+  .icon        { font-weight: 800; margin-left: 0.4rem; }
+  .icon.ok     { color: var(--color-result-ok); }
+  .icon.ko     { color: var(--color-result-ko); }
+  .retro        { color: #333; font-weight: 700; }
+  .retro .label  { font-weight: 400; }
+
+  /* Restart in results screen uses the same REPLAY widget look */
+  .replay-wrapper {
+    text-align: center;
+    margin-top: 1.5rem;
+  }
+
+  #restartBtn {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    /* WCAG 2.5.5 — minimum 44×44px touch target */
+    padding: 0.8rem 1.6rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+
+  /* ── Card enter animation ─────────────────────────────────────────── */
+  @keyframes cardEnter {
+    from { opacity: 0; transform: translateY(-18px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0)     scale(1); }
+  }
+  .card-animate {
+    animation: cardEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* ── Reduced motion (WCAG 2.3.3 / 2.1 AA) ────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .card-animate { animation: none; opacity: 1; transform: none; }
+    .replay-icon  { transition: none; }
+    .drag-clone   { transform: none; }
+    .card-return-error { animation: none; }
+    .card-return-error.card-return-fly { transition: none; }
+    #feedback     { transition: none; opacity: 1; }
+    .next-card-peek { transition: none; }
+    .progress-fill  { transition: none; }
+  }
+</style>
+
+<div class="container" id="gameContainer">
+  <div>
+    <h2 class="activity-title" id="activityTitle" data-form-key="titre"></h2>
+    <div class="activity-instructions" id="activityInstructions" data-form-key="instructions"></div>
+  </div>
+
+  <!-- Card deck area -->
+  <div id="deck-area">
+    <span id="card-counter"></span>
+    <div id="draggables"></div>
+    <div id="inline-end">
+      <p id="inline-score"></p>
+      <button id="replayBtn">
+        <span class="replay-label"></span>
+        <span class="replay-icon" aria-hidden="true">↻</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Drop zones -->
+  <div class="dropzones" id="dropzonesGrid">
+    <div id="zone1" class="dropzone" tabindex="0" role="button"></div>
+    <div id="zone2" class="dropzone" tabindex="0" role="button"></div>
+    <div id="zone3" class="dropzone" tabindex="0" role="button"></div>
+    <div id="zone4" class="dropzone" tabindex="0" role="button" style="display:none"></div>
+  </div>
+
+  <div id="kbd-hint" data-form-key="texteIndiceClavier"></div>
+  <div id="feedback" role="status" aria-live="polite"></div>
+  <div id="aria-announcer" aria-live="assertive" aria-atomic="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;"></div>
+  <!-- Skip link for keyboard users (WCAG 2.4.1) -->
+  <a href="#dropzonesGrid" class="skip-link" id="skipLink"></a>
+</div>
+
+<div id="resultScreen" class="container">
+  <h2 id="resultsHeading" data-form-key="texteResultatsTitre"></h2>
+  <div class="score-box">
+    <div class="score-row">
+      <div><span id="scoreLabel" data-form-key="texteScoreLabel"></span> <span id="scoreText"></span></div>
+      <div id="scorePill" class="pill">0 %</div>
+    </div>
+    <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+  </div>
+  <div id="resultsList"></div>
+  <div class="replay-wrapper">
+    <button id="restartBtn">
+      <span class="replay-label"></span>
+      <span class="replay-icon" aria-hidden="true">↻</span>
+    </button>
+  </div>
+</div>
+
+<script>
+const sdk = window.mightyInteractiveSdk;
+
+sdk.onSdkReady(async () => {
+
+  // Card shadow (0 6px 24px) and zone focus rings: ask the host for room instead of fixed padding
+  if (typeof sdk.setBleed === 'function') sdk.setBleed({ top: 8, bottom: 8, inline: 24 });
+
+  sdk.registerTracking({
+    completion: { description: 'Completes once every card has been placed — immediately when no passing score is required, or once the learner passes (or exhausts the allowed attempts) when a passing score is set.' },
+    tracking: { description: 'Logs each card drop as a choice interaction (situation vs. rating zone, correct/incorrect, response time) and reports the percentage score via SCORM/xAPI whenever the activity concludes an attempt.' }
+  });
+
+  // ── Aria announcer ───────────────────────────────────────────────────
+  const announcer = document.getElementById('aria-announcer');
+  function announce(msg) {
+    announcer.textContent = '';
+    requestAnimationFrame(() => { announcer.textContent = msg; });
+  }
+
+  // Card/category/feedback fields are richtext (HTML). Use this wherever the
+  // value needs to be plain text: aria-labels, aria-live announcements, and
+  // tracking descriptions all expect text, not markup.
+  function stripHtml(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html || '';
+    return (tmp.textContent || tmp.innerText || '').trim();
+  }
+
+  // Escapes plain author-entered labels before they're concatenated into an
+  // innerHTML string (results panel), so a stray "<" in a label can't break markup.
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Removes every data-form-key from a cloned node (drag clone, wrong-drop return
+  // clone) so each inline-edit key stays on the single element that holds the value.
+  function stripFormKeys(node) {
+    if (!node) return;
+    node.removeAttribute('data-form-key');
+    node.querySelectorAll('[data-form-key]').forEach(n => n.removeAttribute('data-form-key'));
+  }
+
+  // Fills {token} placeholders in an author-editable template string with values.
+  function fmt(template, vars) {
+    return String(template || '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+  }
+
+  // Read-only peek at the old formKeys these 8 style fields were renamed from.
+  // Some already-published copies of this block have real custom colors saved
+  // under the old names — migrate them forward as the new fields' defaults
+  // instead of silently ignoring them (getState only fills missing keys, so a
+  // hardcoded default here would never apply where the old key is still real).
+  const legacyStyle = await sdk.state.getState({
+    couleurFondEnonceS: null,
+    couleurAccentEnonceS: null,
+    rayonEnonceS: null,
+    couleurFondZone: null,
+    couleurFondZoneSurvol: null,
+    couleurBordureZone: null,
+    rayonZone: null,
+    couleurTexteVoletResultats: null
+  });
+
+  // ── State defaults ───────────────────────────────────────────────────
+  const state = await sdk.state.getState({
+    titre: '<p><strong>OEMC Rating — Sorting situations</strong></p>',
+    instructions: 'Drag each clinical situation into the corresponding rating zone.',
+    melangerCartes: true,
+    afficherRetroaction: true,
+    remettreCarteSurPile: false,
+    showResultsScreen: false,
+    activerNotePassage: false,
+    notePassage: 70,
+    nombreEssaisAvantCompletion: 0,
+    browserStorage: false,
+    curseurGlissement: 'main',
+    theme: 'light',
+    tailleTexteVoletResultats: 18,
+    tailleTitreVoletResultats: 24,
+    tailleScoreVoletResultats: 20,
+    couleurPrincipale: '#006CB6',
+    couleurAccent: '#04C1F5',
+    couleurTexteResultats: legacyStyle.couleurTexteVoletResultats != null ? legacyStyle.couleurTexteVoletResultats : '#006CB6',
+    tailleTexteRecommencer: 18,
+    texteRecommencer: '↻ Restart',
+    couleurBoutonRecommencer: null,
+    rayonBoutonRecommencer: null,
+    couleurFondCarte: legacyStyle.couleurFondEnonceS != null ? legacyStyle.couleurFondEnonceS : '#ffffff',
+    couleurBordureEnonceS: null,
+    couleurBordureCarte: legacyStyle.couleurAccentEnonceS != null ? legacyStyle.couleurAccentEnonceS : '#04C1F5',
+    rayonCarte: legacyStyle.rayonEnonceS != null ? legacyStyle.rayonEnonceS : 10,
+    couleurFondZoneCible: legacyStyle.couleurFondZone != null ? legacyStyle.couleurFondZone : '#f4f6f9',
+    couleurFondZoneCibleSurvol: legacyStyle.couleurFondZoneSurvol != null ? legacyStyle.couleurFondZoneSurvol : '#e0f4fe',
+    couleurBordureZoneCible: legacyStyle.couleurBordureZone != null ? legacyStyle.couleurBordureZone : '#c8d0dc',
+    rayonZoneCible: legacyStyle.rayonZone != null ? legacyStyle.rayonZone : 10,
+
+    rayonRetroaction: 10,
+    epaisseurBordureRetroaction: 0,
+    couleurFondRetroactionCorrecte: '#eafaf1',
+    couleurBordureRetroactionCorrecte: '#19a84a',
+    couleurFondRetroactionIncorrecte: '#fdf0f3',
+    couleurBordureRetroactionIncorrecte: '#F04F74',
+
+    // Interface labels & system messages — every learner-visible string must
+    // come from a field (never hardcoded), per the labels convention.
+    texteResultatsTitre: 'Results',
+    texteLienEvitement: 'Skip to drop zones',
+    texteScoreLabel: 'Score:',
+    texteVotreReponse: 'Your answer:',
+    texteBonneReponse: 'Correct answer:',
+    texteRetroactionLabel: 'Feedback:',
+    texteItemLabel: 'Item',
+    texteResumeScore: '{correct} / {total} Correct ({percent} %)',
+    texteEssai: 'Attempt {n} of {max}',
+    textePasReussi: 'Passing score not reached',
+    texteIndiceClavier: '⌨️ Press <strong>Tab</strong> to navigate between zones, <strong>Enter</strong> or <strong>Space</strong> to drop.',
+
+    // Screen-reader-only announcements — same principle, kept as plain text
+    // (aria-live regions read text, not markup).
+    texteZoneAria: 'Zone',
+    texteCarteAria: 'Item {n} of {total}: {texte}. Press Enter or Space to select, then Tab to a zone to drop.',
+    texteAnnonceGlisse: 'Dragging item. Move it over a zone and release to drop.',
+    texteAnnonceSelection: 'Item selected. Use Tab or arrow keys to move between zones, then press Enter or Space to drop.',
+    texteAnnonceCorrect: 'Correct.',
+    texteAnnonceIncorrect: 'Incorrect.',
+    texteAnnonceNouvelItem: 'New item {n} of {total}: {texte}',
+    texteAnnonceFin: 'All items placed. Activity complete.',
+    texteAnnonceAnnulation: 'Selection cancelled.',
+    texteAnnonceRetourPile: 'Incorrect. The card was returned to the pile. Try again.',
+
+    libelle1: "Retain -1.0",
+    items1: [
+      {
+        texte: "Takes medication alone, but sometimes needs a reminder.",
+        retroactionCorrecte: "Correct! Variability falls between 0.0 and -1.0.",
+        retroactionIncorrecte: "Variability falls between 0.0 and -1.0."
+      }
+    ],
+    libelle2: "Retain -2.0",
+    items2: [
+      {
+        texte: "Dresses with verbal cues in the morning, but requires help undressing.",
+        retroactionCorrecte: "Correct! Variability falls between -1.0 and -2.0.",
+        retroactionIncorrecte: "Variability falls between -1.0 and -2.0."
+      },
+      {
+        texte: "Transfers to the toilet during the day, but requires help at night.",
+        retroactionCorrecte: "Correct! Variability falls between 0.0 and -2.0.",
+        retroactionIncorrecte: "Variability falls between 0.0 and -2.0."
+      }
+    ],
+    categoriesAddt: [
+      {
+        libelle: "Retain -3.0",
+        items: [
+          {
+            texte: "Transfer done with a lever, but can sometimes stand on their feet.",
+            retroactionCorrecte: "Correct! This is an exception item that falls outside the variability rule between -2.0 and -3.0.",
+            retroactionIncorrecte: "This is an exception item that falls outside the variability rule between -2.0 and -3.0."
+          }
+        ]
+      }
+    ]
+  });
+
+  // ── Build the ordered list of categories: 2 fixed + up to 2 additional ──
+  const builtCategories = [
+    { libelle: state.libelle1, items: Array.isArray(state.items1) ? state.items1 : [], libelleFieldKey: 'libelle1', itemsFieldBase: 'items1' },
+    { libelle: state.libelle2, items: Array.isArray(state.items2) ? state.items2 : [], libelleFieldKey: 'libelle2', itemsFieldBase: 'items2' }
+  ];
+  // Track each additional category's position in the SAVED categoriesAddt array (not the
+  // post-filter loop index), so inline-edit keys stay correct even though empty-label
+  // categories are filtered out and only the first two survivors are used.
+  (Array.isArray(state.categoriesAddt) ? state.categoriesAddt : [])
+    .map((c, savedIndex) => ({ c, savedIndex }))
+    .filter(x => x.c && x.c.libelle)
+    .slice(0, 2)
+    .forEach(x => builtCategories.push({
+      libelle: x.c.libelle,
+      items: Array.isArray(x.c.items) ? x.c.items : [],
+      libelleFieldKey: 'categoriesAddt.' + x.savedIndex + '.libelle',
+      itemsFieldBase: 'categoriesAddt.' + x.savedIndex + '.items'
+    }));
+
+  // ── Derive zones + flat item list from the built categories ──────────
+  const categories = builtCategories.filter(c => c && c.libelle);
+  const zoneLabels = {};
+  const zoneLabelFieldKeys = {};
+  const perCategoryItems = [];
+  categories.slice(0, 4).forEach((cat, ci) => {
+    const zoneId = 'zone' + (ci + 1);
+    zoneLabels[zoneId] = cat.libelle;
+    zoneLabelFieldKeys[zoneId] = cat.libelleFieldKey;
+    // Index each item by its position in the saved items array (loop index here matches
+    // the saved array since items are not filtered), so the inline-edit key always points
+    // back to the exact collection-manager entry.
+    const list = (Array.isArray(cat.items) ? cat.items : []).map((it, savedIndex) => {
+      const itemPath = cat.itemsFieldBase + '.' + savedIndex;
+      return {
+        texte: it.texte,
+        zone: zoneId,
+        retroactionCorrecte: it.retroactionCorrecte,
+        retroactionIncorrecte: it.retroactionIncorrecte,
+        texteFieldKey: itemPath + '.texte',
+        retroactionCorrecteFieldKey: itemPath + '.retroactionCorrecte',
+        retroactionIncorrecteFieldKey: itemPath + '.retroactionIncorrecte',
+        // Stable, tracking-safe id for sdk.tracking.upsertInteraction (dots aren't
+        // guaranteed-safe across SCORM/xAPI hosts, so collapse them to underscores).
+        itemKey: itemPath.replace(/\./g, '_')
+      };
+    });
+    perCategoryItems.push(list);
+  });
+  // Interleave categories round-robin: one item from each category in turn.
+  const flatSituations = [];
+  const maxLen = Math.max(0, ...perCategoryItems.map(l => l.length));
+  for (let r = 0; r < maxLen; r++) {
+    perCategoryItems.forEach(list => {
+      if (list[r]) flatSituations.push(list[r]);
+    });
+  }
+  // When a passing score is required: feedback forced OFF,
+  // return card to pile enabled by default.
+  if (state.activerNotePassage) {
+    state.afficherRetroaction = false;
+    state.remettreCarteSurPile = true;
+  }
+
+  // Back-compat shims so the rest of the code reads the derived values
+  state.zone1Label = zoneLabels.zone1 || null;
+  state.zone2Label = zoneLabels.zone2 || null;
+  state.zone3Label = zoneLabels.zone3 || null;
+  state.zone4Label = zoneLabels.zone4 || null;
+  state.situations = flatSituations;
+
+  function showResultsScreenEnabled(s) {
+    if (typeof s.showResultsScreen === 'boolean') return s.showResultsScreen;
+    if (typeof s.afficherEcranResultats === 'boolean') return s.afficherEcranResultats;
+    return false;
+  }
+
+  function hasPassingScore(s, percent) {
+    if (!s.activerNotePassage) return true;
+    return percent >= getPassingScore(s);
+  }
+
+  // An explicit 0 is honoured; the 70 % default applies only when the value is missing or invalid
+  function getPassingScore(s) {
+    const raw = s.notePassage;
+    const n = (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) ? NaN : Number(raw);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 70;
+  }
+
+  function getMaxAttempts(s) {
+    if (!s.activerNotePassage) return Infinity;
+    const n = Number(s.nombreEssaisAvantCompletion);
+    if (!Number.isFinite(n) || n <= 0) return Infinity;
+    return Math.floor(n);
+  }
+
+  function evaluateCompletion(s, percent, attemptCount) {
+    const passed = hasPassingScore(s, percent);
+    if (!s.activerNotePassage) {
+      return { passed: true, mark: true, retry: false };
+    }
+    const maxAttempts = getMaxAttempts(s);
+    const mark = passed || (maxAttempts !== Infinity && attemptCount >= maxAttempts);
+    const retry = !passed && (maxAttempts === Infinity || attemptCount < maxAttempts);
+    return { passed, mark, retry };
+  }
+
+  // ── Apply preset theme ───────────────────────────────────────────────
+  const root = document.documentElement;
+  const themes = {
+    light:   { bg: '#ffffff', surface: '#f4f6f9', text: '#1a1a2e', muted: '#555555', border: '#c8d0dc' },
+    dark:    { bg: '#1a1a2e', surface: '#252540', text: '#e8eaf0', muted: '#a0a8be', border: '#3a3a5c' },
+    neutral: { bg: '#f5f0eb', surface: '#ede8e2', text: '#2c2416', muted: '#6b5e4e', border: '#c5b8a8' }
+  };
+  const t = themes[state.theme] || themes.light;
+  root.style.setProperty('--color-bg',      t.bg);
+  root.style.setProperty('--color-surface',  t.surface);
+  root.style.setProperty('--color-text',     t.text);
+  root.style.setProperty('--color-muted',    t.muted);
+  root.style.setProperty('--color-border',   t.border);
+  root.style.setProperty('--color-zone',          t.surface);
+  root.style.setProperty('--color-draggable-bg',  t.bg);
+
+  // ── Apply custom colours (override theme) ────────────────────────────
+  if (state.couleurPrincipale) root.style.setProperty('--color-principale', state.couleurPrincipale);
+  if (state.couleurAccent)     root.style.setProperty('--color-accent',     state.couleurAccent);
+
+  document.body.classList.add(
+    String(state.curseurGlissement || 'main').trim() === 'drag'
+      ? 'cursor-style-drag'
+      : 'cursor-style-hand'
+  );
+
+  // Font family is never author-configurable (no picker, no Google Fonts) —
+  // block text always inherits the host lesson's font via CSS `inherit`.
+  // Title/instructions/items&zones/feedback sizes and colors are fixed CSS
+  // defaults, not author sliders — those fields are richtext and already
+  // carry their own author-chosen formatting.
+  const tailleTexteVoletResultats = Number(state.tailleTexteVoletResultats) || 18;
+  const tailleTitreVoletResultats = Number(state.tailleTitreVoletResultats) || 24;
+  const tailleScoreVoletResultats = Number(state.tailleScoreVoletResultats) || 20;
+  const tailleTexteRecommencer   = Number(state.tailleTexteRecommencer)   || 18;
+
+  root.style.setProperty('--font-size-results-panel', `${tailleTexteVoletResultats / 10}rem`);
+  root.style.setProperty('--font-size-results-title', `${tailleTitreVoletResultats / 10}rem`);
+  root.style.setProperty('--font-size-results-score', `${tailleScoreVoletResultats / 10}rem`);
+  root.style.setProperty('--font-size-restart-btn', `${tailleTexteRecommencer / 10}rem`);
+
+  if (state.couleurBoutonRecommencer)      root.style.setProperty('--color-btn-recommencer', state.couleurBoutonRecommencer);
+  if (state.rayonBoutonRecommencer != null)root.style.setProperty('--radius-btn-recommencer',state.rayonBoutonRecommencer + 'px');
+
+  if (state.couleurFondCarte)      root.style.setProperty('--color-draggable-bg',    state.couleurFondCarte);
+  if (state.couleurBordureEnonceS) root.style.setProperty('--color-border-enonce',    state.couleurBordureEnonceS);
+  if (state.couleurBordureCarte)   root.style.setProperty('--color-draggable-border', state.couleurBordureCarte);
+  if (state.rayonCarte != null)    root.style.setProperty('--radius-enonce',          state.rayonCarte + 'px');
+  if (state.couleurFondZoneCible)       root.style.setProperty('--color-zone',             state.couleurFondZoneCible);
+  if (state.couleurFondZoneCibleSurvol) root.style.setProperty('--color-drop-hover',       state.couleurFondZoneCibleSurvol);
+  if (state.couleurBordureZoneCible)    root.style.setProperty('--color-border-zone',      state.couleurBordureZoneCible);
+  if (state.rayonZoneCible != null)     root.style.setProperty('--radius-zone',            state.rayonZoneCible + 'px');
+  if (state.rayonRetroaction != null)            root.style.setProperty('--radius-retro',  state.rayonRetroaction + 'px');
+  if (state.epaisseurBordureRetroaction != null) root.style.setProperty('--border-retro',  state.epaisseurBordureRetroaction + 'px');
+  // Correct/incorrect text color is intentionally not author-configurable: feedback
+  // text is richtext and keeps its own authored formatting. Only background/border
+  // (component chrome, not text color) remain adjustable here.
+  root.style.setProperty('--color-retro-correct-bg',     state.couleurFondRetroactionCorrecte    || 'transparent');
+  root.style.setProperty('--color-retro-correct-border', state.couleurBordureRetroactionCorrecte || 'transparent');
+  root.style.setProperty('--color-retro-incorrect-bg',     state.couleurFondRetroactionIncorrecte    || 'transparent');
+  root.style.setProperty('--color-retro-incorrect-border', state.couleurBordureRetroactionIncorrecte || 'transparent');
+
+  if (state.couleurTexteResultats) root.style.setProperty('--color-results-text', state.couleurTexteResultats);
+
+  // ── Header ───────────────────────────────────────────────────────────
+  // titre/instructions are richtext-input fields — render the author's HTML as-is.
+  document.getElementById('activityTitle').innerHTML        = state.titre;
+  document.getElementById('activityInstructions').innerHTML = state.instructions;
+
+  // ── Interface labels & system messages ────────────────────────────────
+  document.getElementById('kbd-hint').innerHTML = state.texteIndiceClavier;
+  const skipLinkEl = document.getElementById('skipLink');
+  skipLinkEl.textContent = state.texteLienEvitement;
+  document.getElementById('resultsHeading').textContent = state.texteResultatsTitre;
+  document.getElementById('scoreLabel').textContent = state.texteScoreLabel;
+
+  // ── Configure zones ──────────────────────────────────────────────────
+  const zoneEl1 = document.getElementById('zone1');
+  const zoneEl2 = document.getElementById('zone2');
+  const zoneEl3 = document.getElementById('zone3');
+  const zoneEl4 = document.getElementById('zone4');
+
+  function setZoneLabel(el, label, fieldKey) {
+    const key = fieldKey || el.dataset.labelFieldKey || '';
+    el.innerHTML = `<div class="zone-label"${key ? ` data-form-key="${key}"` : ''}>${label}</div>`;
+    el.dataset.label = label;
+    if (key) el.dataset.labelFieldKey = key;
+    el.setAttribute('aria-label', (state.texteZoneAria || 'Zone') + ': ' + stripHtml(label));
+    el.setAttribute('aria-dropeffect', 'move');
+  }
+
+  setZoneLabel(zoneEl1, state.zone1Label, zoneLabelFieldKeys.zone1);
+  setZoneLabel(zoneEl2, state.zone2Label, zoneLabelFieldKeys.zone2);
+  setZoneLabel(zoneEl3, state.zone3Label, zoneLabelFieldKeys.zone3);
+
+  // Zone 3 and 4 are optional — hide if label is empty
+  const nbZones = state.zone4Label ? 4 : state.zone3Label ? 3 : 2;
+  if (state.zone3Label) {
+    setZoneLabel(zoneEl3, state.zone3Label, zoneLabelFieldKeys.zone3);
+    zoneEl3.style.display = '';
+  } else {
+    zoneEl3.style.display = 'none';
+  }
+  if (state.zone4Label) {
+    setZoneLabel(zoneEl4, state.zone4Label, zoneLabelFieldKeys.zone4);
+    zoneEl4.style.display = '';
+  } else {
+    zoneEl4.style.display = 'none';
+  }
+  root.style.setProperty('--nb-zones', String(nbZones));
+  // 4-zone mode toggles a class; CSS shrinks zones only at full width
+  document.getElementById('dropzonesGrid').classList.toggle('zones-2', nbZones === 2);
+  document.getElementById('dropzonesGrid').classList.toggle('zones-4', nbZones === 4);
+
+  // ── DOM refs ─────────────────────────────────────────────────────────
+  const draggablesContainer = document.getElementById('draggables');
+  const cardCounter         = document.getElementById('card-counter');
+  const dropzones           = document.querySelectorAll('.dropzone');
+  const feedback            = document.getElementById('feedback');
+  const kbdHint             = document.getElementById('kbd-hint');
+  const gameContainer       = document.getElementById('gameContainer');
+  const resultScreen        = document.getElementById('resultScreen');
+  const resultsList         = document.getElementById('resultsList');
+  const restartBtn          = document.getElementById('restartBtn');
+  const scoreText           = document.getElementById('scoreText');
+  const scorePill           = document.getElementById('scorePill');
+  const progressFill        = document.getElementById('progressFill');
+  const inlineEnd     = document.getElementById('inline-end');
+  const inlineScore   = document.getElementById('inline-score');
+  const replayBtn     = document.getElementById('replayBtn');
+  // Editable label for both REPLAY widgets (inline + results screen); the
+  // aria-label mirrors the visible text instead of a hardcoded English phrase.
+  const texteReplay   = state.texteRecommencer || 'REPLAY';
+  document.querySelectorAll('.replay-label').forEach(el => { el.textContent = texteReplay; });
+  document.querySelectorAll('#replayBtn, #restartBtn').forEach(el => { el.setAttribute('aria-label', texteReplay); });
+
+
+  // ── Game state ───────────────────────────────────────────────────────
+  const items = state.situations || [];
+  const shuffleItems = (list) => {
+    const arr = [...list];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  // Fixed rotations assigned once per shuffle so they stay stable
+  const ROTATIONS = [-4, -2, 0, 2, 4, -3, 3, 1, -1];
+  let rotationSeq = [];
+
+  function assignRotations(count) {
+    rotationSeq = Array.from({ length: count }, (_, i) =>
+      ROTATIONS[i % ROTATIONS.length]
+    );
+    // Randomise order
+    for (let i = rotationSeq.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rotationSeq[i], rotationSeq[j]] = [rotationSeq[j], rotationSeq[i]];
+    }
+  }
+
+  const doShuffle = state.melangerCartes !== false && state.melangerCartes !== 'false';
+  let activeItems      = doShuffle ? shuffleItems(items) : [...items];
+  let currentIndex     = 0;
+  let currentDraggable = null;
+  let correctCount     = 0;
+  let attemptCount     = 0;
+  let results          = [];
+  let kbdMode          = false;
+  let returnAnimLock   = false;
+  let resultRefs       = [];   // [item index, zone id, correct 0/1] for each entry of results
+  let endState         = 0;    // 0 playing, 1 inline score, 2 results screen
+
+  /* ---------- Resume ----------
+   * In an LMS: Mighty's learnerState (follows the learner). Outside one (Review 360, previews,
+   * web export) learnerState keeps nothing, so progress also goes to this browser. The author
+   * can force the browser copy for testing (browserStorage).
+   * Data: { v:1, n:card count, o:card order, c:current card, k:correct, a:attempts, r:answers, e:end screen }
+   */
+  const store = { ready: false, browser: false, learner: false, key: null };
+  (function setupStore() {
+    const inLms = !!(sdk.tracking && sdk.tracking.isAvailable);
+    // Browser copy is keyed to this block's placement; without a placement id it stays in memory only
+    const placementId = sdk.blockId == null ? '' : String(sdk.blockId).trim();
+    store.browser = !!placementId && (!inLms || state.browserStorage === true);
+    store.learner = !!(sdk.learnerState && typeof sdk.learnerState.getBlockData === 'function');
+    store.key = placementId ? 'mighty_sorting_' + placementId : null;
+  })();
+  async function loadProgress() {
+    let d = null;
+    if (store.learner) { try { d = await sdk.learnerState.getBlockData(); } catch (e) { d = null; } }
+    if (!(d && d.v === 1) && store.browser) {
+      try { d = JSON.parse(localStorage.getItem(store.key) || 'null'); } catch (e) { d = null; }
+    }
+    return d && d.v === 1 ? d : null;
+  }
+  // Saved right away: each drop is a discrete step
+  function saveProgress() {
+    if (!store.ready) return;
+    const d = {
+      v: 1, n: items.length,
+      o: activeItems.map(it => items.indexOf(it)),
+      c: currentIndex, k: correctCount, a: attemptCount,
+      r: resultRefs, e: endState
+    };
+    if (store.learner) {
+      try {
+        const p = sdk.learnerState.setBlockData(d);
+        if (p && typeof p.catch === 'function') p.catch(() => { /* resume is best effort */ });
+      } catch (e) { /* resume is best effort */ }
+    }
+    if (store.browser) { try { localStorage.setItem(store.key, JSON.stringify(d)); } catch (e) { /* storage unavailable */ } }
+  }
+  function visibleZone(id) {
+    const z = /^zone[1-4]$/.test(String(id)) ? document.getElementById(id) : null;
+    return z && z.style.display !== 'none' ? z : null;
+  }
+  // Rebuilds a results entry the same way a drop records it
+  function refToResult(ref) {
+    const it = items[ref[0]];
+    const z = visibleZone(ref[1]);
+    const cz = document.getElementById(it.zone);
+    const ok = ref[2] === 1;
+    return {
+      question:     String(it.texte || '').trim(),
+      givenLabel:   z.dataset.label || z.id,
+      correctLabel: cz ? cz.dataset.label : it.zone,
+      feedback:     ok ? it.retroactionCorrecte : it.retroactionIncorrecte,
+      isCorrect:    ok
+    };
+  }
+
+  // Previous visit: only used when the cards are the same (count and valid order)
+  const saved = await loadProgress();
+  if (saved && saved.n === items.length && Array.isArray(saved.o) && saved.o.length === items.length &&
+      saved.o.every(i => Number.isInteger(i) && i >= 0 && i < items.length) && new Set(saved.o).size === items.length) {
+    activeItems   = saved.o.map(i => items[i]);
+    currentIndex  = Math.min(Math.max(0, Number(saved.c) || 0), activeItems.length);
+    correctCount  = Math.max(0, Number(saved.k) || 0);
+    attemptCount  = Math.max(0, Number(saved.a) || 0);
+    resultRefs    = (Array.isArray(saved.r) ? saved.r : []).filter(r =>
+      Array.isArray(r) && Number.isInteger(r[0]) && items[r[0]] && visibleZone(r[1]));
+    results       = resultRefs.map(refToResult);
+    endState      = saved.e === 2 ? 2 : (saved.e === 1 || currentIndex >= activeItems.length ? 1 : 0);
+  }
+
+  const RETURN_ERROR_HOLD_MS = 1000;
+  const RETURN_FLY_MS        = 550;
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  assignRotations(activeItems.length);
+
+  function setGameLocked(locked) {
+    gameContainer.classList.toggle('game-locked', locked);
+  }
+
+  function zoneLabelFor(el) {
+    if (el === zoneEl1) return state.zone1Label;
+    if (el === zoneEl2) return state.zone2Label;
+    if (el === zoneEl3) return state.zone3Label;
+    if (el === zoneEl4) return state.zone4Label;
+    return el.dataset.label || '';
+  }
+
+  function restoreZone(zone) {
+    const label = zoneLabelFor(zone);
+    if (label) setZoneLabel(zone, label);
+    zone.classList.remove('correct', 'incorrect', 'over');
+  }
+
+  function shouldReturnWrongToPile() {
+    return state.remettreCarteSurPile === true;
+  }
+
+  // ── Reset zone labels ────────────────────────────────────────────────
+  function resetZoneLabels() {
+    setZoneLabel(zoneEl1, state.zone1Label);
+    setZoneLabel(zoneEl2, state.zone2Label);
+    if (state.zone3Label) setZoneLabel(zoneEl3, state.zone3Label);
+    if (state.zone4Label) setZoneLabel(zoneEl4, state.zone4Label);
+    dropzones.forEach(z => {
+      z.classList.remove('correct', 'incorrect', 'keyboard-target', 'over');
+    });
+  }
+
+  // ── Show feedback ────────────────────────────────────────────────────
+  function showFeedback(text, isCorrect, fieldKey) {
+    feedback.innerHTML = text;
+    feedback.classList.remove('show', 'fb-correct', 'fb-incorrect');
+    if (fieldKey) feedback.setAttribute('data-form-key', fieldKey);
+    else feedback.removeAttribute('data-form-key');
+    void feedback.offsetWidth;
+    feedback.classList.add('show', isCorrect ? 'fb-correct' : 'fb-incorrect');
+  }
+
+  // ── Tracking (sdk.tracking) ─────────────────────────────────────────
+  function trackingZoneChoices() {
+    return Array.from(dropzones)
+      .filter(z => z.style.display !== 'none')
+      .map(z => ({ id: z.id, description: stripHtml(zoneLabelFor(z)) || z.id }));
+  }
+
+  async function trackCardDrop(item, isCorrect, givenZoneId) {
+    if (!sdk.tracking || !sdk.tracking.isAvailable || !item || !item.itemKey) return;
+    const startedAt = item.__shownAt != null ? item.__shownAt : performance.now();
+    const latencySec = Math.max(0, Math.round((performance.now() - startedAt) / 1000));
+    try {
+      await sdk.tracking.upsertInteraction({
+        interactionId: item.itemKey,
+        type: 'choice',
+        description: stripHtml(item.texte),
+        choices: trackingZoneChoices(),
+        correctResponse: [item.zone],
+        response: [givenZoneId],
+        result: isCorrect ? 'correct' : 'incorrect',
+        latency: `PT${latencySec}S`,
+        overridePreviousResult: true
+      });
+    } catch (e) {
+      // Never let a tracking failure interrupt the activity.
+    }
+  }
+
+  async function reportScore(percent, passed) {
+    if (!sdk.tracking || !sdk.tracking.isAvailable) return;
+    try {
+      if (sdk.tracking.standard === 'scorm2004') {
+        await sdk.tracking.scorm2004.setValue('cmi.score.raw', String(percent));
+        await sdk.tracking.scorm2004.setValue('cmi.score.min', '0');
+        await sdk.tracking.scorm2004.setValue('cmi.score.max', '100');
+        await sdk.tracking.scorm2004.setValue('cmi.score.scaled', (percent / 100).toFixed(2));
+        if (state.activerNotePassage) {
+          await sdk.tracking.scorm2004.setValue('cmi.success_status', passed ? 'passed' : 'failed');
+        }
+      } else if (sdk.tracking.standard === 'xapi') {
+        await sdk.tracking.xapi.sendStatement({
+          verb: { id: 'http://adlnet.gov/expapi/verbs/scored', display: { 'en-US': 'scored' } },
+          result: {
+            score: { raw: percent, min: 0, max: 100, scaled: percent / 100 },
+            success: state.activerNotePassage ? passed : undefined
+          }
+        });
+      }
+    } catch (e) {
+      // Never let a tracking failure interrupt the activity.
+    }
+  }
+
+  // ── Pointer-based drag ────────────────────────────────────────────
+  let dragClone   = null;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  let dragMoved   = false;
+  let hoverZone   = null;
+
+  function startPointerDrag(e, el, index) {
+    if (returnAnimLock) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return; // left button only
+    e.preventDefault();
+    currentDraggable = el;
+    kbdMode = false;
+    dragMoved = false;
+    hoverZone = null;
+
+    feedback.classList.remove('show', 'fb-correct', 'fb-incorrect');
+    feedback.textContent = '';
+    feedback.removeAttribute('data-form-key');
+    // Reset all zones to their default label (remove placed text + ✓/✗ icons)
+    resetZoneLabels();
+
+    // Build a fully-opaque floating clone
+    const rect = el.getBoundingClientRect();
+    dragClone = el.cloneNode(true);
+    stripFormKeys(dragClone);
+    dragClone.classList.remove('card-animate');
+    dragClone.classList.add('drag-clone');
+    dragClone.style.width  = rect.width + 'px';
+    dragClone.style.height = rect.height + 'px';
+    dragClone.style.left   = rect.left + 'px';
+    dragClone.style.top    = rect.top + 'px';
+    document.body.appendChild(dragClone);
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+
+    // Force cursor on body so it stays consistent over any element
+    const cursorMode = String(state.curseurGlissement || 'main').trim();
+    document.body.classList.add(cursorMode === 'drag' ? 'dragging-move' : 'dragging-hand');
+
+    // Hide the original; reveal the next card in its place
+    el.setAttribute('aria-grabbed', 'true');
+    el.classList.add('dragging-source');
+    const nextItem = activeItems[index + 1];
+    const existingPeek = draggablesContainer.querySelector('.next-card-peek');
+    if (existingPeek) existingPeek.remove();
+    if (nextItem) {
+      const peek = document.createElement('div');
+      peek.className = 'next-card-peek';
+      peek.innerHTML = nextItem.texte;
+      if (nextItem.texteFieldKey) peek.setAttribute('data-form-key', nextItem.texteFieldKey);
+      draggablesContainer.insertBefore(peek, el);
+      requestAnimationFrame(() => peek.classList.add('visible'));
+    }
+
+    announce(state.texteAnnonceGlisse);
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup',   onPointerUp);
+  }
+
+  function zoneFromPoint(x, y) {
+    return Array.from(dropzones).find(z => {
+      if (z.style.display === 'none') return false;
+      const r = z.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }) || null;
+  }
+
+  function onPointerMove(e) {
+    if (!dragClone) return;
+    dragMoved = true;
+    dragClone.style.left = (e.clientX - dragOffsetX) + 'px';
+    dragClone.style.top  = (e.clientY - dragOffsetY) + 'px';
+
+    const z = zoneFromPoint(e.clientX, e.clientY);
+    if (z !== hoverZone) {
+      if (hoverZone) hoverZone.classList.remove('over');
+      hoverZone = z;
+      if (hoverZone) hoverZone.classList.add('over');
+    }
+  }
+
+  function onPointerUp(e) {
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup',   onPointerUp);
+    document.body.classList.remove('dragging-hand', 'dragging-move');
+
+    const dropZone = zoneFromPoint(e.clientX, e.clientY);
+    if (hoverZone) { hoverZone.classList.remove('over'); }
+    const peek = draggablesContainer.querySelector('.next-card-peek');
+
+    if (dropZone && currentDraggable) {
+      hoverZone = null;
+      const isCorrect = (dropZone.id === currentDraggable.dataset.answer);
+      if (!isCorrect && shouldReturnWrongToPile()) {
+        const floatingEl = dragClone;
+        dragClone = null;
+        handleWrongReturnToPile(dropZone, { floatingEl });
+        return;
+      }
+      if (dragClone) { dragClone.remove(); dragClone = null; }
+      handleDrop(dropZone, isCorrect);
+    } else {
+      // No valid drop — restore the card
+      if (dragClone) { dragClone.remove(); dragClone = null; }
+      if (peek) peek.remove();
+      if (currentDraggable) {
+        currentDraggable.classList.remove('dragging-source');
+        currentDraggable.setAttribute('aria-grabbed', 'false');
+      }
+      currentDraggable = null;
+      hoverZone = null;
+    }
+  }
+
+  // ── Load next card ───────────────────────────────────────────────────
+  function loadDraggable(index) {
+    draggablesContainer.innerHTML = '';
+    kbdHint.classList.remove('show');
+
+    if (index < activeItems.length) {
+      const item = activeItems[index];
+      const rot  = rotationSeq[index] || 0;
+
+      // Update counter
+      cardCounter.textContent = `${index + 1} / ${activeItems.length}`;
+
+      const el = document.createElement('div');
+      el.className = 'draggable card-animate';
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-grabbed', 'false');
+      el.setAttribute('aria-label',
+        fmt(state.texteCarteAria, { n: index + 1, total: activeItems.length, texte: stripHtml(item.texte) }));
+      el.dataset.answer              = item.zone;
+      el.dataset.correct             = item.retroactionCorrecte;
+      el.dataset.incorrect           = item.retroactionIncorrecte;
+      el.dataset.correctKey          = item.retroactionCorrecteFieldKey || '';
+      el.dataset.incorrectKey        = item.retroactionIncorrecteFieldKey || '';
+      el.dataset.afficherRetroaction = (state.afficherRetroaction !== false) ? 'true' : 'false';
+      el.dataset.texte = item.texte;
+      // Keep a live reference to the source item (for tracking) and stamp when it
+      // was shown, so drop latency can be measured for this attempt.
+      el.__item = item;
+      item.__shownAt = performance.now();
+      const cardText = document.createElement('div');
+      cardText.className = 'card-text';
+      cardText.innerHTML = item.texte;
+      if (item.texteFieldKey) cardText.setAttribute('data-form-key', item.texteFieldKey);
+      el.appendChild(cardText);
+      const handle = document.createElement('div');
+      handle.className = 'drag-handle';
+      handle.setAttribute('aria-hidden', 'true');
+      for (let h = 0; h < 3; h++) handle.appendChild(document.createElement('span'));
+      el.appendChild(handle);
+
+      draggablesContainer.appendChild(el);
+
+      el.addEventListener('pointerdown', e => startPointerDrag(e, el, index));
+
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (returnAnimLock) return;
+          kbdMode = true;
+          currentDraggable = el;
+          kbdHint.classList.add('show');
+          const firstVisible = Array.from(dropzones).find(z => z.style.display !== 'none');
+          if (firstVisible) { firstVisible.focus(); firstVisible.classList.add('keyboard-target'); }
+          feedback.classList.remove('show', 'fb-correct', 'fb-incorrect');
+          feedback.textContent = '';
+          feedback.removeAttribute('data-form-key');
+          announce(state.texteAnnonceSelection);
+        }
+      });
+    } else {
+      cardCounter.textContent = '';
+    }
+  }
+
+  loadDraggable(currentIndex);
+
+  function buildReturnErrorCard(zone, floatingEl) {
+    if (floatingEl) {
+      floatingEl.classList.add('card-return-error');
+      return floatingEl;
+    }
+
+    if (!currentDraggable) return null;
+
+    const sourceRect = currentDraggable.getBoundingClientRect();
+    const zoneRect = zone.getBoundingClientRect();
+    const card = currentDraggable.cloneNode(true);
+    stripFormKeys(card);
+    card.classList.remove('dragging-source', 'card-animate');
+    card.classList.add('drag-clone', 'card-return-error');
+    card.style.width = sourceRect.width + 'px';
+    card.style.height = sourceRect.height + 'px';
+    card.style.left = (zoneRect.left + (zoneRect.width - sourceRect.width) / 2) + 'px';
+    card.style.top = (zoneRect.top + (zoneRect.height - sourceRect.height) / 2) + 'px';
+    document.body.appendChild(card);
+    return card;
+  }
+
+  function finishWrongReturnToPile() {
+    if (currentDraggable && currentDraggable.parentNode) {
+      currentDraggable.classList.remove('dragging-source');
+      currentDraggable.setAttribute('aria-grabbed', 'false');
+    } else {
+      loadDraggable(currentIndex);
+    }
+    currentDraggable = null;
+    returnAnimLock = false;
+    setGameLocked(false);
+  }
+
+  function animateWrongReturnToPile(zone, floatingEl) {
+    if (returnAnimLock) return;
+    returnAnimLock = true;
+    setGameLocked(true);
+
+    restoreZone(zone);
+    zone.classList.add('incorrect');
+    setTimeout(() => zone.classList.remove('incorrect'), 600);
+    // Record the wrong drop as an incorrect result
+    if (currentDraggable) {
+      const correctZone = document.getElementById(currentDraggable.dataset.answer);
+      results.push({
+        question:     (currentDraggable.dataset.texte || currentDraggable.querySelector('.card-text')?.textContent || '').trim(),
+        givenLabel:   zone.dataset.label || zone.id,
+        correctLabel: correctZone ? correctZone.dataset.label : currentDraggable.dataset.answer,
+        feedback:     currentDraggable.dataset.incorrect || '',
+        isCorrect:    false
+      });
+      trackCardDrop(currentDraggable.__item, false, zone.id);
+      resultRefs.push([items.indexOf(currentDraggable.__item), zone.id, 0]);
+      saveProgress();
+    }
+    announce(state.texteAnnonceRetourPile);
+
+    if (currentDraggable) {
+      currentDraggable.classList.add('dragging-source');
+      currentDraggable.setAttribute('aria-grabbed', 'false');
+    }
+
+    kbdMode = false;
+    kbdHint.classList.remove('show');
+    dropzones.forEach(z => z.classList.remove('keyboard-target', 'over'));
+
+    const card = buildReturnErrorCard(zone, floatingEl);
+    const holdMs = prefersReducedMotion ? 400 : RETURN_ERROR_HOLD_MS;
+
+    setTimeout(() => {
+      if (!card) {
+        finishWrongReturnToPile();
+        return;
+      }
+
+      const targetRect = currentDraggable
+        ? currentDraggable.getBoundingClientRect()
+        : draggablesContainer.getBoundingClientRect();
+
+      if (prefersReducedMotion) {
+        card.remove();
+        finishWrongReturnToPile();
+        return;
+      }
+
+      card.classList.add('card-return-fly');
+      void card.offsetWidth;
+      card.style.left = targetRect.left + 'px';
+      card.style.top = targetRect.top + 'px';
+
+      setTimeout(() => {
+        card.remove();
+        finishWrongReturnToPile();
+      }, RETURN_FLY_MS + 40);
+    }, holdMs);
+  }
+
+  function handleWrongReturnToPile(zone, opts = {}) {
+    animateWrongReturnToPile(zone, opts.floatingEl || null);
+  }
+
+  // ── Drop logic ───────────────────────────────────────────────────────
+  function handleDrop(zone, isCorrectOverride) {
+    if (!currentDraggable) return;
+
+    const isCorrect = (isCorrectOverride !== undefined)
+      ? isCorrectOverride
+      : (zone.id === currentDraggable.dataset.answer);
+    if (!isCorrect && shouldReturnWrongToPile()) {
+      handleWrongReturnToPile(zone, {});
+      return;
+    }
+    // If remettreCarteSurPile is ON and card was already penalized, place visually only.
+    const alreadyPenalized = shouldReturnWrongToPile() &&
+      results.some(r => r.question === (currentDraggable.dataset.texte || '').trim() && !r.isCorrect);
+
+    trackCardDrop(currentDraggable.__item, isCorrect, zone.id);
+
+    const retro = isCorrect ? currentDraggable.dataset.correct : currentDraggable.dataset.incorrect;
+
+    // Show placed item text inside the zone
+    const placedText = currentDraggable.dataset.texte || currentDraggable.querySelector('.card-text')?.textContent || currentDraggable.textContent;
+    const icon = isCorrect
+      ? '<span class="zone-icon ok" aria-hidden="true">✓</span>'
+      : '<span class="zone-icon ko" aria-hidden="true">✗</span>';
+    zone.innerHTML = icon + `<div class="placed-item">${placedText}</div>`;
+    zone.dataset.label = zone.dataset.label; // keep for results
+
+    if (isCorrect) {
+      zone.classList.add('correct');
+      if (!alreadyPenalized) correctCount++;
+      announce((state.texteAnnonceCorrect || '') + ' ' + stripHtml(retro || ''));
+    } else {
+      zone.classList.add('incorrect');
+      announce((state.texteAnnonceIncorrect || '') + ' ' + stripHtml(retro || ''));
+    }
+
+    if (state.afficherRetroaction !== false) {
+      showFeedback(retro, isCorrect, isCorrect ? currentDraggable.dataset.correctKey : currentDraggable.dataset.incorrectKey);
+    } else {
+      feedback.textContent = '';
+      feedback.classList.remove('show', 'fb-correct', 'fb-incorrect');
+      feedback.removeAttribute('data-form-key');
+    }
+
+    const correctZone = document.getElementById(currentDraggable.dataset.answer);
+    if (!alreadyPenalized) {
+      results.push({
+        question:     (currentDraggable.dataset.texte || currentDraggable.querySelector('.card-text')?.textContent || currentDraggable.textContent).trim(),
+        givenLabel:   zone.dataset.label,
+        correctLabel: correctZone ? correctZone.dataset.label : currentDraggable.dataset.answer,
+        feedback:     retro,
+        isCorrect
+      });
+      resultRefs.push([items.indexOf(currentDraggable.__item), zone.id, isCorrect ? 1 : 0]);
+    }
+
+    currentDraggable = null;
+    kbdMode = false;
+    kbdHint.classList.remove('show');
+    dropzones.forEach(z => z.classList.remove('keyboard-target'));
+
+    currentIndex++;
+    if (currentIndex < activeItems.length) {
+      setTimeout(() => {
+        announce(fmt(state.texteAnnonceNouvelItem, {
+          n: currentIndex + 1,
+          total: activeItems.length,
+          texte: stripHtml(activeItems[currentIndex].texte)
+        }));
+      }, 600);
+      // Small delay so feedback is readable before next card appears
+      loadDraggable(currentIndex);
+    } else {
+      announce(state.texteAnnonceFin);
+      finishActivity();
+    }
+    saveProgress();
+  }
+
+  function finishActivity() {
+    attemptCount++;
+    const totalCards = activeItems.length;
+    const pct = Math.round((correctCount / totalCards) * 100);
+    const outcome = evaluateCompletion(state, pct, attemptCount);
+
+    reportScore(pct, outcome.passed);
+
+    if (outcome.mark) sdk.markAsComplete();
+    endState = (showResultsScreenEnabled(state) && outcome.mark) ? 2 : 1;
+
+    if (showResultsScreenEnabled(state) && outcome.mark) {
+      setTimeout(() => { showResultScreen(); }, 600);
+      return;
+    }
+
+    renderInlineScore(pct, outcome);
+
+    setTimeout(() => {
+      draggablesContainer.style.display = 'none';
+      cardCounter.textContent = '';
+      inlineEnd.style.display = 'flex';
+    }, 500);
+  }
+
+  function renderInlineScore(pct, outcome) {
+    const totalCards = activeItems.length;
+    // Each line is escaped individually. Only the static "not reached" message is
+    // inline-editable; the score and attempt lines are {placeholder} templates
+    // filled at runtime, so they stay sidebar-only.
+    const scoreLines = [esc(fmt(state.texteResumeScore, { correct: correctCount, total: totalCards, percent: pct }))];
+    if (state.activerNotePassage) {
+      const maxAttempts = getMaxAttempts(state);
+      if (maxAttempts !== Infinity) {
+        scoreLines.push(esc(fmt(state.texteEssai, { n: attemptCount, max: maxAttempts })));
+      }
+      if (!outcome.passed && !outcome.retry) {
+        scoreLines.push('<span data-form-key="textePasReussi">' + esc(state.textePasReussi || '') + '</span>');
+      }
+    }
+    inlineScore.innerHTML = scoreLines.join('<br>');
+  }
+
+  // Restored end screen: shown at once, without announcement or a new score report
+  function restoreEndScreen() {
+    const totalCards = activeItems.length;
+    const pct = totalCards ? Math.round((correctCount / totalCards) * 100) : 0;
+    const outcome = evaluateCompletion(state, pct, attemptCount);
+    if (outcome.mark) sdk.markAsComplete();
+    if (endState === 2 && showResultsScreenEnabled(state)) {
+      showResultScreen();
+      return;
+    }
+    endState = 1;
+    renderInlineScore(pct, outcome);
+    draggablesContainer.style.display = 'none';
+    cardCounter.textContent = '';
+    inlineEnd.style.display = 'flex';
+  }
+
+  // ── Zone events ──────────────────────────────────────────────────────
+  dropzones.forEach(zone => {
+    zone.addEventListener('keydown', e => {
+      if (!kbdMode || returnAnimLock) return;
+      const zoneArr = Array.from(dropzones).filter(z => z.style.display !== 'none');
+      const idx = zoneArr.indexOf(zone);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        zone.classList.remove('keyboard-target');
+        const next = zoneArr[(idx + 1) % zoneArr.length];
+        next.classList.add('keyboard-target');
+        next.focus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        zone.classList.remove('keyboard-target');
+        const prev = zoneArr[(idx - 1 + zoneArr.length) % zoneArr.length];
+        prev.classList.add('keyboard-target');
+        prev.focus();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleDrop(zone);
+      } else if (e.key === 'Escape') {
+        kbdMode = false;
+        currentDraggable = null;
+        kbdHint.classList.remove('show');
+        dropzones.forEach(z => z.classList.remove('keyboard-target'));
+        announce(state.texteAnnonceAnnulation);
+      }
+    });
+  });
+
+  // ── Results screen ───────────────────────────────────────────────────
+  function renderResults() {
+    const total   = activeItems.length;
+    const percent = Math.round((correctCount / total) * 100);
+    const outcome = evaluateCompletion(state, percent, attemptCount);
+    scoreText.textContent = fmt(state.texteResumeScore, { correct: correctCount, total: total, percent: percent });
+    scorePill.textContent = percent + ' %';
+    setTimeout(() => { progressFill.style.width = percent + '%'; }, 50);
+
+    const uniqueResults = shouldReturnWrongToPile()
+      ? activeItems.map(item => {
+          const cardResults = results.filter(r => r.question === item.texte.trim());
+          return cardResults[cardResults.length - 1] || null;
+        }).filter(Boolean)
+      : results;
+
+    const itemLabel        = esc(state.texteItemLabel);
+    const votreReponse     = esc(state.texteVotreReponse);
+    const bonneReponse     = esc(state.texteBonneReponse);
+    const retroactionLabel = esc(state.texteRetroactionLabel);
+
+    resultsList.innerHTML = '';
+    uniqueResults.forEach((r, i) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      // These labels repeat on every result card: bind only the first card so each
+      // key sits on a single element (the other cards re-render from state).
+      const k = (key) => (i === 0 ? ' data-form-key="' + key + '"' : '');
+      card.innerHTML =
+        '<div class="result-title"><span' + k('texteItemLabel') + '>' + itemLabel + '</span> ' + (i + 1) + ': ' + r.question + '</div>' +
+        '<p class="answer"><span class="label"' + k('texteVotreReponse') + '>' + votreReponse + '</span> ' +
+          '<span class="val ' + (r.isCorrect ? 'ok' : 'ko') + '">' + r.givenLabel + '</span>' +
+          '<span class="icon ' + (r.isCorrect ? 'ok' : 'ko') + '">' + (r.isCorrect ? '✓' : '✗') + '</span></p>' +
+        '<p class="answer"><span class="label"' + k('texteBonneReponse') + '>' + bonneReponse + '</span> ' +
+          '<span class="val ok">' + r.correctLabel + '</span></p>' +
+        '<p class="answer retro"><span class="label"' + k('texteRetroactionLabel') + '>' + retroactionLabel + '</span> ' + r.feedback + '</p>';
+      resultsList.appendChild(card);
+    });
+
+    restartBtn.style.display = 'inline-block';
+    if (outcome.mark) sdk.markAsComplete();
+  }
+
+  function showResultScreen() {
+    renderResults();
+    gameContainer.style.display = 'none';
+    resultScreen.style.display  = 'block';
+  }
+
+  function doRestart() {
+    activeItems      = doShuffle ? shuffleItems(items) : [...items];
+    assignRotations(activeItems.length);
+    currentIndex     = 0;
+    correctCount     = 0;
+    results          = [];
+    resultRefs       = [];
+    endState         = 0;
+    currentDraggable = null;
+    kbdMode          = false;
+    feedback.textContent = '';
+    feedback.classList.remove('show', 'fb-correct', 'fb-incorrect');
+    feedback.removeAttribute('data-form-key');
+    kbdHint.classList.remove('show');
+    inlineEnd.style.display = 'none';
+    draggablesContainer.style.display = '';
+    resetZoneLabels();
+    loadDraggable(currentIndex);
+    saveProgress();
+  }
+
+  replayBtn.addEventListener('click', () => {
+    inlineEnd.style.display = 'none';
+    doRestart();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    gameContainer.style.display = 'flex';
+    resultScreen.style.display  = 'none';
+    inlineEnd.style.display     = 'none';
+    doRestart();
+  });
+
+  if (endState > 0) restoreEndScreen();
+  store.ready = true;
+  saveProgress();
+
+}); // end onSdkReady
+</script>
+
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

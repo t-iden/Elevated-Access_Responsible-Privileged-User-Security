@@ -1,0 +1,6 @@
+/* Optional enhancement: basic layout and alternating colors are already inline in index.html. */
+.mc-comparison details[open] > .mc-row{animation:mc-slide-in .35s ease-out both}
+@keyframes mc-slide-in{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+.mc-comparison summary:focus-visible{outline:3px solid #0aa7d8;outline-offset:-4px}
+@media(max-width:720px){.mc-comparison{display:block!important}.mc-comparison .mc-panel{margin-bottom:16px}}
+@media(prefers-reduced-motion:reduce){.mc-comparison details[open] > .mc-row{animation:none}}

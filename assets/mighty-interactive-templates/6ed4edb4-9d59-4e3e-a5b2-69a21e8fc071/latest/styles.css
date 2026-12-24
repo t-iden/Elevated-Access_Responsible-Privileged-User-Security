@@ -1,0 +1,515 @@
+/* Process map
+   Layout, shapes, gradient connector rail, spotlight dimming, and the single
+   click-to-reveal detail card. Text follows the course type styles (Subheading
+   on the heading, Body on labels and card text); inline rich text still wins. */
+
+/* The block's accent palette: five steps from light to dark, built from the
+   course accent's hue. Every step holds a white icon at 3:1 or better. Presets
+   store var(--block-accent-step-N, hex); the hexes are the magenta fallback. */
+:root {
+    --block-accent-step-1: #E130C7;
+    --block-accent-step-2: #C700AF;
+    --block-accent-step-3: #AC0097;
+    --block-accent-step-4: #920080;
+    --block-accent-step-5: #790069;
+}
+
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --block-accent-step-1: oklch(from var(--mighty-theme-color, #CA00B2) 0.64 max(c, 0.08) h);
+        --block-accent-step-2: oklch(from var(--mighty-theme-color, #CA00B2) 0.565 max(c, 0.08) h);
+        --block-accent-step-3: oklch(from var(--mighty-theme-color, #CA00B2) 0.49 max(c, 0.08) h);
+        --block-accent-step-4: oklch(from var(--mighty-theme-color, #CA00B2) 0.415 max(c, 0.08) h);
+        --block-accent-step-5: oklch(from var(--mighty-theme-color, #CA00B2) 0.34 max(c, 0.08) h);
+    }
+}
+
+.diagram {
+    /* --circle is set inline by JS on desktop (sized to fit the step count);
+       this clamp is only the pre-JS fallback. --radius (0-50%) is the global
+       square-to-circle shape control. */
+    --circle: clamp(56px, 11vw, 120px);
+    --radius: 50%;
+    --bar: 6px;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    /* Room for the glow. Top and bottom keep the room the script sets inside
+       the block, plus whatever bleed the host actually grants (never the
+       amount asked for), so the shapes can't be pushed past the block's
+       edges. The sides keep 40px, the most the script asks for, so the glow
+       still has room where the host grants less. */
+    padding:
+        calc(var(--room-top, 0px) + var(--mighty-bleed-top, 0px))
+        40px
+        calc(var(--room-bottom, 0px) + var(--mighty-bleed-bottom, 0px));
+}
+
+.diagram__heading {
+    margin: 0 0 clamp(12px, 3vw, 20px);
+}
+
+/* Course type styles. The p rules matter: in Mighty Authoring the host styles
+   bare p with Body, which would beat what the container passes down. */
+.diagram__heading,
+.diagram__heading p {
+    font-family: var(--mighty-theme-subheading-font-family, sans-serif);
+    font-size: var(--mighty-theme-subheading-font-size, 16px);
+    font-weight: var(--mighty-theme-subheading-font-weight, 400);
+    line-height: var(--mighty-theme-subheading-line-height, 1.5);
+    letter-spacing: var(--mighty-theme-subheading-letter-spacing, normal);
+    text-transform: var(--mighty-theme-subheading-text-transform, none);
+    color: var(--mighty-theme-subheading-color, inherit);
+}
+
+.diagram__instructions {
+    margin: 0 0 clamp(12px, 3vw, 20px);
+}
+
+.diagram__instructions > :first-child { margin-top: 0; }
+.diagram__instructions > :last-child { margin-bottom: 0; }
+
+.diagram__instructions,
+.diagram__instructions p,
+.stage__label,
+.stage__label p {
+    font-family: var(--mighty-theme-body-font-family, sans-serif);
+    font-size: var(--mighty-theme-body-font-size, 16px);
+    font-weight: var(--mighty-theme-body-font-weight, 400);
+    line-height: var(--mighty-theme-body-line-height, 1.5);
+    letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+    text-transform: var(--mighty-theme-body-text-transform, none);
+    color: var(--mighty-theme-body-color, inherit);
+}
+
+/* Card text takes Body except color: the card is always a light tint, so it
+   keeps dark ink (set on .stage__card) on any surface. */
+.stage__card-body,
+.stage__card-body p,
+.stage__card-body li {
+    font-family: var(--mighty-theme-body-font-family, sans-serif);
+    font-size: var(--mighty-theme-body-font-size, 16px);
+    font-weight: var(--mighty-theme-body-font-weight, 400);
+    line-height: var(--mighty-theme-body-line-height, 1.5);
+    letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+    text-transform: var(--mighty-theme-body-text-transform, none);
+}
+
+.stage__card-body p,
+.stage__card-body li {
+    color: inherit;
+}
+
+/* ---- Horizontal layout (default) ---- */
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(8px, 2vw, 22px);
+}
+
+.stage {
+    /* Hover and spotlight glow: the stage color at 55%, so a course swatch
+       glows in its own color. */
+    --glow: color-mix(in srgb, var(--c) 55%, transparent);
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.25s ease;
+}
+
+/* The stage's flow/interaction wrapper: a <button> when it reveals a card, a
+   <div> otherwise. Holds the shape above the label and owns the layout so both
+   element types lay out identically. */
+.stage__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(8px, 1.5vw, 14px);
+    width: 100%;
+}
+
+/* Strip native button chrome so a clickable stage looks like any other. */
+button.stage__inner {
+    appearance: none;
+    -webkit-appearance: none;
+    background: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* :focus-visible only, so the ring shows for keyboard focus and never on a
+   mouse click or tap. currentColor rather than the stage color: an author's
+   pale shape color (the seed pink lands near 1.5:1 on white) would miss the
+   3:1 a focus indicator needs, while the inherited text color is already a
+   contrast-checked value. */
+.stage__trigger:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: var(--mighty-theme-corner-radius-small, 6px);
+}
+
+.stage__circle {
+    flex: 0 0 auto;
+    width: var(--circle);
+    height: var(--circle);
+    border-radius: var(--radius, 50%);
+    background: var(--c);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    transition: box-shadow 0.25s ease, transform 0.25s ease, filter 0.25s ease, border-radius 0.25s ease;
+}
+
+.stage__icon {
+    width: var(--icon-scale, 56%);
+    height: var(--icon-scale, 56%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stage__icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.stage__label {
+    max-width: 16ch;
+    /* At high step counts a stage can narrow to ~85px, which a single long
+       word would overflow. Hyphenate where the language allows, and break
+       mid-word as the backstop. */
+    hyphens: auto;
+    overflow-wrap: break-word;
+}
+
+/* Same treatment the detail card gets: strip only the outer margins, which
+   would otherwise stack on top of the .stage__inner gap between shape and
+   label, and leave inter-paragraph spacing intact for multi-line labels. */
+.stage__label > :first-child { margin-top: 0; }
+.stage__label > :last-child { margin-bottom: 0; }
+
+/* ---- Click-to-reveal detail card (single, shared, below the diagram) ---- */
+/* No border, filled with an OPAQUE tint mixed from the selected
+   stage's color - never a translucent wash, which would composite with whatever
+   background the Rise block sits on and turn muddy. */
+.stage__card {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    /* ~2/3 the diagram width, centered, with a readable floor and a cap so it
+       doesn't sprawl on wide blocks; extra room above separates it from labels. */
+    width: 66%;
+    min-width: 360px;
+    max-width: 640px;
+    margin: 40px auto 0;
+    padding: clamp(14px, 3vw, 20px);
+    border: 0;
+    border-radius: var(--card-radius, var(--mighty-theme-corner-radius-medium, 0px));
+    /* Opaque: 15% of the stage (or card) color mixed into white. */
+    background: color-mix(in srgb, var(--tint-base, #888888) 15%, white);
+    color: #000000;
+    text-align: left;
+}
+
+.stage__card[hidden] {
+    display: none;
+}
+
+.stage__card-body > :first-child { margin-top: 0; }
+.stage__card-body > :last-child { margin-bottom: 0; }
+
+.stage__card-body ul,
+.stage__card-body ol {
+    margin: 0.25em 0;
+    padding-left: 1.25em;
+}
+
+.stage__card-body li {
+    margin: 0.2em 0;
+}
+
+/* ---- Gradient connector rail ---- */
+.rail {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.rail-seg {
+    position: absolute;
+    border-radius: 999px;
+}
+
+.rail-seg--horizontal {
+    height: var(--bar);
+    transform: translateY(-50%);
+}
+
+.rail-seg--vertical {
+    width: var(--bar);
+    transform: translateX(-50%);
+}
+
+/* ---- Small stage size (author choice), laid out in a row ---- */
+/* The shapes take a small fixed size (--circle, set inline) that just holds
+   the icon, and the stages pull together in the middle of the block: equal
+   columns only as wide as the longest label, instead of spreading across the
+   block. The columns still shrink if the block is narrower. */
+.is-compact .steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    gap: 12px;
+}
+
+/* Alignment (author choice): the heading, instructions, stages and details
+   card all move together. The stages are centered by default above. An
+   alignment the author sets on the text itself in the editor still wins. */
+.is-compact.is-align-left .diagram__heading,
+.is-compact.is-align-left .diagram__instructions {
+    text-align: left;
+}
+
+.is-compact.is-align-center .diagram__heading,
+.is-compact.is-align-center .diagram__instructions {
+    text-align: center;
+}
+
+.is-compact.is-align-right .diagram__heading,
+.is-compact.is-align-right .diagram__instructions {
+    text-align: right;
+}
+
+.is-compact.is-align-left .steps,
+.is-compact.is-align-left .stage__card {
+    margin-left: 0;
+    margin-right: auto;
+}
+
+.is-compact.is-align-right .steps,
+.is-compact.is-align-right .stage__card {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+/* Shapes never sit closer than 28px: the 12px gap plus 16px of column. */
+.is-compact .stage {
+    min-width: calc(var(--circle) + 16px);
+}
+
+.is-compact .stage__inner {
+    gap: 8px;
+}
+
+.is-compact.is-highlighting .stage.is-active .stage__circle {
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2)) drop-shadow(0 0 8px var(--glow));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .is-compact .stage__trigger:hover .stage__circle {
+        transform: translateY(-2px) scale(1.04);
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2)) drop-shadow(0 0 8px var(--glow));
+    }
+}
+
+/* ---- Vertical layout (narrow / mobile widths only) ---- */
+.diagram.is-vertical {
+    --circle: 80px;
+}
+
+.diagram.is-vertical.is-small {
+    --circle: 48px;
+}
+
+/* Stages stack with the circle above its label (centered), like the horizontal
+   layout, and generous spacing between them so each label reads as belonging to
+   the circle above it - not the next one down. */
+.is-vertical .steps {
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(32px, 9vw, 48px);
+}
+
+/* No connector line when stacked - the spacing carries the sequence instead. */
+.is-vertical .rail {
+    display: none;
+}
+
+/* Full-width stacked card: the state before JS splits the layout, and the
+   fallback if it never gets to. Without it the 360px min-width from the
+   horizontal card would overflow any phone narrower than that. */
+.is-vertical .stage__card {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 24px 0 0;
+}
+
+/* Once a card is open the view splits into two columns: the stacked stages on
+   the left, the detail card on the right, offset down by positionCard() so it
+   sits beside the stage it belongs to instead of at the middle of the stack.
+   With nothing open, the stack keeps the full width. .is-split is set from JS
+   rather than matched with :has() - the offset needs measuring there anyway,
+   and a class also works in browsers without :has(). */
+.diagram.is-vertical.is-split {
+    display: grid;
+    grid-template-columns: auto minmax(45%, 1fr);
+    column-gap: clamp(16px, 5vw, 28px);
+    /* start, not center: the stack and the card then share a row edge, which is
+       the origin the JS margin-top offset is measured from. */
+    align-items: start;
+}
+
+.diagram.is-vertical.is-split .diagram__heading,
+.diagram.is-vertical.is-split .diagram__instructions {
+    grid-column: 1 / -1;
+}
+
+.diagram.is-vertical.is-split .stage__card {
+    grid-column: 2;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    /* margin-top is set inline by positionCard(). */
+    margin: 0;
+}
+
+/* ---- Spotlight: recede everything except the active stage ---- */
+/* Shapes stay fully opaque (washed toward white) so the connector, which runs
+   behind them, can never show through a faded shape. */
+.is-highlighting .stage:not(.is-active) .stage__circle {
+    box-shadow: inset 0 0 0 9999px rgba(255, 255, 255, 0.6);
+}
+
+.is-highlighting .stage:not(.is-active) .stage__icon {
+    opacity: 0.4;
+}
+
+/* Labels dim far less than the icons do. In reveal mode these stages are still
+   focusable buttons, and text at 0.4 lands near 2.9:1 on white - a contrast
+   failure on an active control. 0.7 still reads as receded. */
+.is-highlighting .stage:not(.is-active) .stage__label {
+    opacity: 0.7;
+}
+
+.is-highlighting .rail {
+    opacity: 0.4;
+}
+
+/* Author choice with a highlighted stage: only that stage shows its label.
+   The other labels leave the layout but stay available to screen readers. */
+.labels-active-only .stage:not(.is-active) .stage__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* With small stages the one label no longer sets the spacing, so the shapes
+   sit closer. It can run wider than its shape by up to 36px each side, which
+   stays inside the block's side room at either end, and wraps beyond that. */
+/* Same 28px between shapes, all of it in the gap so the first and last
+   shapes still reach the group's edges. */
+.is-compact.labels-active-only .steps {
+    gap: 28px;
+}
+
+.is-compact.labels-active-only .stage {
+    min-width: var(--circle);
+}
+
+.is-compact.labels-active-only .stage.is-active .stage__label {
+    width: max-content;
+    max-width: calc(var(--circle) + 72px);
+    margin-inline: -36px;
+}
+
+/* The spotlighted stage - author highlight or the learner's click-to-reveal
+   selection - gets the same lifted drop-shadow/glow the hover uses, so it reads
+   as elevated above the dimmed rest. */
+.is-highlighting .stage.is-active .stage__circle {
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22)) drop-shadow(0 0 14px var(--glow));
+}
+
+/* ---- Hover affordance for clickable stages (pointer devices only) ---- */
+/* Only stages that reveal a card are buttons, so the lift signals "clickable"
+   exactly where a click does something. Guarded to fine pointers so a tap on
+   touch can't leave a shape stuck lifted. Uses filter drop-shadow so it stacks
+   over the spotlight veil without clobbering the inset box-shadow. */
+@media (hover: hover) and (pointer: fine) {
+    .stage__trigger:hover .stage__circle {
+        transform: translateY(-3px) scale(1.03);
+        filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22)) drop-shadow(0 0 14px var(--glow));
+    }
+}
+
+/* ---- Viewed stages (select-to-reveal only) ---- */
+/* Each selectable stage shows a small dot in its color under the label, and
+   the dot shrinks away once the learner opens that stage. */
+.stage__trigger::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.stage.is-viewed .stage__trigger::after {
+    transform: scale(0);
+    opacity: 0;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---- Respect reduced-motion preferences ---- */
+/* Non-essential transitions and the hover lift are motion; disable them while
+   keeping every end state (colors, veil, tint) intact. */
+@media (prefers-reduced-motion: reduce) {
+    .stage,
+    .stage__circle,
+    .stage__trigger::after,
+    .rail {
+        transition: none;
+    }
+    .stage__trigger:hover .stage__circle,
+    .is-compact .stage__trigger:hover .stage__circle {
+        transform: none;
+    }
+}
+

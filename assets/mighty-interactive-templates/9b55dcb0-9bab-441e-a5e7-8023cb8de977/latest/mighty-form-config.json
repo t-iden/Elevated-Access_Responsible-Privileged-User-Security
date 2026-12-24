@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "name": "Flip cards — adjustable",
+  "formElements": [
+    {
+      "type": "panel",
+      "headerTitle": "Completion",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "toggle-input",
+          "formKey": "requireAllFlipped",
+          "label": "Require learner to flip all cards before completing",
+          "helperText": "When on, the interactive only marks complete once every card has been flipped. When off, it completes immediately on load."
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "showProgress",
+          "label": "Show progress indicator",
+          "helperText": "Shows the bar and count at the top. Completion tracking still works when hidden.",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.requireAllFlipped", "fieldType": "boolean", "condition": { "operator": "ne", "matchValue": false } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Flip behaviour",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "selector-input",
+          "formKey": "flipMode",
+          "label": "Open cards",
+          "labelPosition": "top",
+          "helperText": "One at a time flips any open card back when another is flipped.",
+          "options": [
+            { "label": "Any number open", "value": "free" },
+            { "label": "One at a time", "value": "single" }
+          ]
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "showFlipButton",
+          "label": "Show flip button",
+          "helperText": "When off, learners click the card to flip. Keyboard users still get the button when they tab to a card."
+        },
+        {
+          "type": "text-input",
+          "formKey": "flipLabel",
+          "label": "Flip button text",
+          "labelPosition": "top",
+          "helperText": "e.g. Flip, Reveal, Turn over",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.showFlipButton", "fieldType": "boolean", "condition": { "operator": "ne", "matchValue": false } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Design",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "selector-input",
+          "formKey": "designPreset",
+          "label": "Design preset",
+          "labelPosition": "top",
+          "helperText": "Applies a complete look: colours, corners, borders and the flip button. Choose Custom to set every colour yourself.",
+          "options": [
+            { "label": "Custom (your colours)", "value": "custom" },
+            { "label": "Clean", "value": "clean" },
+            { "label": "Soft", "value": "soft" },
+            { "label": "Outline", "value": "outline" },
+            { "label": "Bold colour", "value": "bold" },
+            { "label": "Gradient", "value": "gradient" },
+            { "label": "Midnight", "value": "midnight" },
+            { "label": "Index card", "value": "paper" }
+          ]
+        },
+        {
+          "type": "color-input",
+          "formKey": "designAccent",
+          "label": "Accent colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Recolours the preset (strips, buttons, progress bar, coloured fronts). Leave clear for the preset's own colour.",
+          "visibilityCondition": {
+            "operator": "or",
+            "conditions": [
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "clean" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "soft" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "outline" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "bold" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "gradient" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "midnight" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "paper" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Colours",
+      "expandable": false,
+      "visibilityCondition": {
+        "operator": "and",
+        "conditions": [
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "clean" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "soft" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "outline" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "bold" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "gradient" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "midnight" } },
+          { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "paper" } }
+        ]
+      },
+      "formElements": [
+        {
+          "type": "color-input",
+          "formKey": "frontBgColour",
+          "label": "Front card background colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Background colour for the front face of all cards"
+        },
+        {
+          "type": "color-input",
+          "formKey": "backBgColour",
+          "label": "Back card background colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Background colour for the back face of all cards"
+        },
+        {
+          "type": "color-input",
+          "formKey": "titleColour",
+          "label": "Title text colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Colour for all card titles (front and back)"
+        },
+        {
+          "type": "color-input",
+          "formKey": "bodyColour",
+          "label": "Body text colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Colour for all body text (front and back)"
+        },
+        {
+          "type": "color-input",
+          "formKey": "progressColour",
+          "label": "Progress bar colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Fill colour for the progress indicator",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.requireAllFlipped", "fieldType": "boolean", "condition": { "operator": "ne", "matchValue": false } },
+              { "fieldPath": "$form.showProgress", "fieldType": "boolean", "condition": { "operator": "ne", "matchValue": false } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Layout",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "slider-input",
+          "formKey": "columns",
+          "label": "Columns",
+          "minValue": 1,
+          "maxValue": 6,
+          "stepSize": 1,
+          "helperText": "Cards per row on desktop."
+        },
+        {
+          "type": "slider-input",
+          "formKey": "mobileColumns",
+          "label": "Columns on mobile",
+          "minValue": 1,
+          "maxValue": 3,
+          "stepSize": 1,
+          "helperText": "Cards per row on screens narrower than 600px."
+        },
+        {
+          "type": "selector-input",
+          "formKey": "cardSize",
+          "label": "Card size",
+          "labelPosition": "top",
+          "helperText": "Fit content sizes each card to its text, so nothing is cramped or empty. Cards in a row always match.",
+          "options": [
+            { "label": "Fit content (recommended)", "value": "auto" },
+            { "label": "Fixed shape", "value": "shape" },
+            { "label": "Fixed height", "value": "height" }
+          ]
+        },
+        {
+          "type": "selector-input",
+          "formKey": "aspectRatio",
+          "label": "Shape",
+          "labelPosition": "top",
+          "helperText": "Best for image cards, so pictures crop predictably.",
+          "options": [
+            { "label": "Square (1:1)", "value": "1:1" },
+            { "label": "Landscape (4:3)", "value": "4:3" },
+            { "label": "Wide (16:9)", "value": "16:9" },
+            { "label": "Portrait (3:4)", "value": "3:4" },
+            { "label": "Tall (9:16)", "value": "9:16" },
+            { "label": "Custom", "value": "custom" }
+          ],
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "auto" } },
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "height" } }
+            ]
+          }
+        },
+        {
+          "type": "number-input",
+          "formKey": "customRatioW",
+          "label": "Width",
+          "labelPosition": "left",
+          "minValue": 1,
+          "maxValue": 99,
+          "stepSize": 1,
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "auto" } },
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "height" } },
+              { "fieldPath": "$form.aspectRatio", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "custom" } }
+            ]
+          }
+        },
+        {
+          "type": "number-input",
+          "formKey": "customRatioH",
+          "label": "Height",
+          "labelPosition": "left",
+          "minValue": 1,
+          "maxValue": 99,
+          "stepSize": 1,
+          "helperText": "For example, 3 and 2 make a 3:2 card.",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "auto" } },
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "height" } },
+              { "fieldPath": "$form.aspectRatio", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "custom" } }
+            ]
+          }
+        },
+        {
+          "type": "number-input",
+          "formKey": "cardHeight",
+          "label": "Card height (px)",
+          "labelPosition": "top",
+          "minValue": 120,
+          "maxValue": 900,
+          "stepSize": 10,
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.cardSize", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "height" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Fine-tuning",
+      "expandable": true,
+      "collapsed": true,
+      "formElements": [
+        {
+          "type": "number-input",
+          "formKey": "maxCardWidth",
+          "label": "Max card width (px)",
+          "labelPosition": "top",
+          "minValue": 0,
+          "maxValue": 600,
+          "stepSize": 10,
+          "helperText": "Stops cards stretching too wide. 0 means no limit."
+        },
+        {
+          "type": "slider-input",
+          "formKey": "borderRadius",
+          "label": "Corner roundness (px)",
+          "minValue": 0,
+          "maxValue": 40,
+          "stepSize": 2,
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "clean" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "soft" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "outline" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "bold" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "gradient" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "midnight" } },
+              { "fieldPath": "$form.designPreset", "fieldType": "string", "condition": { "operator": "ne", "matchValue": "paper" } }
+            ]
+          }
+        },
+        {
+          "type": "slider-input",
+          "formKey": "titleFontSize",
+          "label": "Title size (px)",
+          "minValue": 10,
+          "maxValue": 28,
+          "stepSize": 1
+        },
+        {
+          "type": "slider-input",
+          "formKey": "bodyFontSize",
+          "label": "Text size (px)",
+          "minValue": 10,
+          "maxValue": 24,
+          "stepSize": 1
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Cards",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "collection-manager",
+          "formKey": "cards",
+          "itemSingularLabel": "Card",
+          "itemPluralLabel": "Cards",
+          "itemTitleProperty": "frontTitle",
+          "itemEditorFormElements": [
+            {
+              "type": "panel",
+              "headerTitle": "Front face",
+              "expandable": false,
+              "formElements": [
+                {
+                  "type": "selector-input",
+                  "formKey": "frontType",
+                  "label": "Front content type",
+                  "labelPosition": "top",
+                  "options": [
+                    { "label": "Image only", "value": "image" },
+                    { "label": "Image + text", "value": "image-title" },
+                    { "label": "Text only", "value": "text" },
+                    { "label": "Stat (big number)", "value": "stat" }
+                  ]
+                },
+                {
+                  "type": "text-input",
+                  "formKey": "frontStat",
+                  "label": "Number",
+                  "labelPosition": "top",
+                  "placeholder": "e.g. 194",
+                  "helperText": "Shown large on the front. Put what it counts in Front title.",
+                  "visibilityCondition": {
+                    "operator": "and",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "stat" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "statColour",
+                  "label": "Card colour",
+                  "labelPosition": "top",
+                  "visibilityCondition": {
+                    "operator": "and",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "stat" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "statTextColour",
+                  "label": "Text colour",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true,
+                  "helperText": "Leave clear to use white or dark text, whichever is easier to read on the card colour.",
+                  "visibilityCondition": {
+                    "operator": "and",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "stat" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "asset-input",
+                  "formKey": "frontImage",
+                  "label": "Front image",
+                  "accept": "image/*",
+                  "supports": ["altText"],
+                  "helperText": "Add alt text with the control under the image, or leave it empty if the image is decorative.",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image" } },
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "frontTitle",
+                  "label": "Front title",
+                  "labelPosition": "top",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } },
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "text" } },
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "stat" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "frontBody",
+                  "label": "Front text",
+                  "labelPosition": "top",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "text" } },
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } },
+                      { "fieldPath": "$item.frontType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "stat" } }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "headerTitle": "Back face",
+              "expandable": false,
+              "formElements": [
+                {
+                  "type": "selector-input",
+                  "formKey": "backType",
+                  "label": "Back content type",
+                  "labelPosition": "top",
+                  "options": [
+                    { "label": "Image only", "value": "image" },
+                    { "label": "Image + text", "value": "image-title" },
+                    { "label": "Text only", "value": "text" }
+                  ]
+                },
+                {
+                  "type": "asset-input",
+                  "formKey": "backImage",
+                  "label": "Back image",
+                  "accept": "image/*",
+                  "supports": ["altText"],
+                  "helperText": "Add alt text with the control under the image, or leave it empty if the image is decorative.",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image" } },
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "backTitle",
+                  "label": "Back title",
+                  "labelPosition": "top",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } },
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "text" } }
+                    ]
+                  }
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "backBody",
+                  "label": "Back text",
+                  "labelPosition": "top",
+                  "visibilityCondition": {
+                    "operator": "or",
+                    "conditions": [
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "text" } },
+                      { "fieldPath": "$item.backType", "fieldType": "string", "condition": { "operator": "eq", "matchValue": "image-title" } }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "headerTitle": "Voice note",
+              "expandable": true,
+              "collapsed": true,
+              "formElements": [
+                {
+                  "type": "asset-input",
+                  "formKey": "voiceNote",
+                  "label": "Audio file",
+                  "accept": "audio/*",
+                  "supports": ["transcript"],
+                  "helperText": "MP3 or M4A recommended. Add a transcript with the control under the file so learners can read it too."
+                },
+                {
+                  "type": "selector-input",
+                  "formKey": "voiceNoteSide",
+                  "label": "Show play button on",
+                  "labelPosition": "top",
+                  "helperText": "Defaults to the back face if not set",
+                  "options": [
+                    { "label": "Back face", "value": "back" },
+                    { "label": "Front face", "value": "front" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

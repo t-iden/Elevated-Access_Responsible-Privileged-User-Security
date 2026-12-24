@@ -1,0 +1,97 @@
+WEBVTT
+
+0
+00:00:00.420 --> 00:00:01.470
+Meet Bob.
+
+1
+00:00:02.060 --> 00:00:05.010
+Bob is an employee with elevated security privileges.
+
+2
+00:00:05.420 --> 00:00:06.020
+One morning,
+
+3
+00:00:06.140 --> 00:00:09.850
+he logs in using his privileged account to complete his administrative tasks.
+
+4
+00:00:10.140 --> 00:00:11.050
+When he gets done,
+
+5
+00:00:11.300 --> 00:00:13.130
+Bob decides to take a quick break.
+
+6
+00:00:13.420 --> 00:00:15.490
+He logs into his online banking account,
+
+7
+00:00:15.660 --> 00:00:18.660
+then checks his personal email to catch up on a few messages.
+
+8
+00:00:19.330 --> 00:00:20.530
+There's just one problem.
+
+9
+00:00:20.850 --> 00:00:23.220
+Bob hasn't logged out of his privileged account.
+
+10
+00:00:23.610 --> 00:00:24.650
+While checking his email,
+
+11
+00:00:24.970 --> 00:00:27.400
+Bob opens what appears to be a legitimate message,
+
+12
+00:00:27.730 --> 00:00:29.880
+but hidden inside is malicious code.
+
+13
+00:00:30.210 --> 00:00:33.130
+And because Bob is still logged in with elevated privileges,
+
+14
+00:00:33.250 --> 00:00:36.740
+the attacker now has an opportunity to do some serious damage.
+
+15
+00:00:37.090 --> 00:00:37.730
+Within minutes,
+
+16
+00:00:38.010 --> 00:00:41.290
+ransomware begins spreading across the organization's network.
+
+17
+00:00:41.650 --> 00:00:45.660
+The ransomware encrypts critical data and locks users out of essential systems,
+
+18
+00:00:45.890 --> 00:00:47.810
+bringing business operations to a halt.
+
+19
+00:00:48.630 --> 00:00:50.010
+One simple oversight,
+
+20
+00:00:50.370 --> 00:00:51.690
+Bob forgetting to log out of his
+
+21
+00:00:51.690 --> 00:00:54.480
+privileged account before switching to personal activities,
+
+22
+00:00:54.890 --> 00:00:56.560
+results in millions of dollars in
+
+23
+00:00:56.560 --> 00:00:59.530
+financial losses and significant business disruption.

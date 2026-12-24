@@ -1,0 +1,576 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Map</title>
+    
+    <link rel="stylesheet" href="styles.css">
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+    <div id="app"></div>
+    <script>
+        const sdk = window.mightyInteractiveSdk;
+
+        // Layout tuning knobs (px). Circle is sized dynamically between MIN and
+        // MAX so many steps shrink to fit rather than overlapping. MOBILE_BP is
+        // an ABSOLUTE width below which we stack vertically - that's the only
+        // path to the vertical layout (portrait phones / very narrow blocks), never a
+        // high step count on its own.
+        const MOBILE_BP = 440; // ~phone portrait width, so landscape stays horizontal
+        const MIN_CIRCLE = 44;
+        const MAX_CIRCLE = 120;
+        // Small stage size (an author choice in Appearance): the shapes take a
+        // small fixed size, just big enough to hold the icon, at any width.
+        const SMALL_CIRCLE = 48;
+        const SMALL_ICON_MIN = 58; // % of the shape, so a small icon setting stays readable
+
+        // Default seed: five stages of a course design process, colored with
+        // the block's accent palette (light to dark). Fixed ids let a preset
+        // pin a stage. Icons are uploaded per stage, so the defaults carry none.
+        const DEFAULT_STAGES = [
+            {"$id": "stage-analyze", "label": "<p>Analyze</p>", "color": "var(--block-accent-step-1, #E130C7)", "details": "<p>Pin down who the learners are, what they need to do differently, and what gets in their way today.</p>", "icon": {"url": "https://interactive-preview.mightyusercontent.com/interactives/6ed4edb4-9d59-4e3e-a5b2-69a21e8fc071/assets/draft/f15efc55-e23f-4413-afdc-97c27975888e.svg", "assetKey": "2be4d134-2beb-4060-8fda-0f44f7b725ae", "filename": "f15efc55-e23f-4413-afdc-97c27975888e.svg", "assetType": "image", "optimization": "skipped"}},
+            {"$id": "stage-design", "label": "<p>Design</p>", "color": "var(--block-accent-step-2, #C700AF)", "details": "<p>Turn those needs into objectives, then sketch the activities and checks that show each one.</p>", "icon": {"url": "https://interactive-preview.mightyusercontent.com/interactives/6ed4edb4-9d59-4e3e-a5b2-69a21e8fc071/assets/draft/9f6462f8-6fcd-4ae9-a356-166629d0ddb8.svg", "assetKey": "42de10d4-679b-4c9c-a4e6-884d3966198a", "filename": "9f6462f8-6fcd-4ae9-a356-166629d0ddb8.svg", "assetType": "image", "optimization": "skipped"}},
+            {"$id": "stage-develop", "label": "<p>Develop</p>", "color": "var(--block-accent-step-3, #AC0097)", "details": "<p>Build the course, write the content, and test every interaction before it reaches learners.</p>", "icon": {"url": "https://interactive-preview.mightyusercontent.com/interactives/6ed4edb4-9d59-4e3e-a5b2-69a21e8fc071/assets/draft/f688e304-a7fd-48a2-bbf8-45a5dd9cbe0d.svg", "assetKey": "333ac0bd-662e-4741-b3a6-4f4959c0bd53", "filename": "f688e304-a7fd-48a2-bbf8-45a5dd9cbe0d.svg", "assetType": "image", "optimization": "skipped"}},
+            {"$id": "stage-implement", "label": "<p>Implement</p>", "color": "var(--block-accent-step-4, #920080)", "details": "<p>Launch to learners, brief facilitators, and track how the first group does.</p>", "icon": {"url": "https://interactive-preview.mightyusercontent.com/interactives/6ed4edb4-9d59-4e3e-a5b2-69a21e8fc071/assets/draft/67d9aa04-832e-49b5-9c73-2e8414270421.svg", "assetKey": "00a7d07c-12e3-4bf6-9853-5111d8b8e6e3", "filename": "67d9aa04-832e-49b5-9c73-2e8414270421.svg", "assetType": "image", "optimization": "skipped"}},
+            {"$id": "stage-evaluate", "label": "<p>Evaluate</p>", "color": "var(--block-accent-step-5, #790069)", "details": "<p>Compare what happened with the objectives, then decide what to keep, fix or cut next time.</p>", "icon": {"url": "https://interactive-preview.mightyusercontent.com/interactives/6ed4edb4-9d59-4e3e-a5b2-69a21e8fc071/assets/draft/f0ae04b6-38d6-47b2-9a1b-5a73b307fce6.svg", "assetKey": "58748dd1-9705-4477-9c7b-e577065e267f", "filename": "f0ae04b6-38d6-47b2-9a1b-5a73b307fce6.svg", "assetType": "image", "optimization": "skipped"}}
+        ];
+
+        // True only when the RTE field has real text (not an empty <p></p>).
+        function hasText(html) {
+            if (!html) return false;
+            return String(html).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0;
+        }
+
+        // Plain text from a stage's richtext label, for the two places that need
+        // a string rather than markup: the named-vs-positional aria fallbacks on
+        // each stage, and the reveal card's aria-label.
+        function toText(html) {
+            const d = document.createElement('div');
+            d.innerHTML = html || '';
+            return (d.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+
+        // Built-in wording for text only screen readers hear. Each has a field
+        // in the Accessibility card; a blank field falls back to these.
+        const DEFAULT_INSTRUCTIONS = '<p><em>Select each stage to learn more.</em></p>';
+        const A11Y = {
+            listLabel: 'Process steps',
+            unnamedStageLabel: 'Step {number}',
+            detailsLabel: '{stage} details',
+            viewedLabel: 'Opened'
+        };
+
+        // Fill a {placeholder} pattern from the Accessibility card.
+        function fill(pattern, values) {
+            return pattern.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m)).replace(/\s+/g, ' ').trim();
+        }
+
+        sdk.onSdkReady(async () => {
+            const config = await sdk.state.getState({
+                heading: '',
+                instructions: DEFAULT_INSTRUCTIONS,
+                stages: DEFAULT_STAGES,
+                shapeRadius: 50,       // 0 = square, 50 = circle (border-radius %)
+                iconScale: 55,         // icon size as % of the shape
+                connectorThickness: 6, // rail thickness in px; 0 hides the line
+                cardRadius: null,      // blank follows the course Medium radius; a saved px wins
+                showDetails: false,
+                requireCompletion: true,
+                highlightOne: false,
+                highlightedStage: null,
+                highlightLabels: 'all', // with a highlighted stage: 'all' labels show, or only the 'active' one
+                stageSize: 'large',    // 'large' sizes shapes to the block; 'small' keeps them compact
+                stageAlign: 'center',  // where small stages and their card sit: 'left', 'center' or 'right'
+                listLabel: A11Y.listLabel,
+                unnamedStageLabel: A11Y.unnamedStageLabel,
+                detailsLabel: A11Y.detailsLabel,
+                viewedLabel: A11Y.viewedLabel
+            });
+
+            // Plain text from the Accessibility card, or the built-in wording
+            // when the field is blank or was saved before it existed.
+            const a11y = (key) => {
+                const v = config[key];
+                return typeof v === 'string' && v.trim() ? toText(v) : A11Y[key];
+            };
+            const stepName = (i) => fill(a11y('unnamedStageLabel'), { number: i + 1 });
+
+            const stages = Array.isArray(config.stages) ? config.stages : [];
+            const N = stages.length;
+
+            const showDetails = !!config.showDetails;
+            const anyDetails = stages.some((s) => hasText(s.details));
+
+            // A chosen highlight stage pins the diagram: that stage is spotlit and
+            // the learner can't change it. With details on, its card stays open
+            // ("locked" reveal). With no pinned stage, details on lets the learner
+            // select stages to reveal cards ("interactive" reveal).
+            // Resolve the author's pick to a position once and reuse it. -1
+            // means nothing is pinned: the toggle is off, no stage was chosen,
+            // or the chosen stage has since been deleted.
+            const targetId = config.highlightOne ? config.highlightedStage : null;
+            const targetIndex = targetId ? stages.findIndex((s) => s.$id === targetId) : -1;
+            const target = targetIndex >= 0 ? stages[targetIndex] : null;
+            const pinned = !!target;
+            const interactiveReveal = showDetails && anyDetails && !pinned;
+            const requireCompletion = interactiveReveal && config.requireCompletion !== false;
+            const pinnedCard = pinned && showDetails && hasText(target.details);
+
+            // Guarded: every line that builds the diagram runs after this, so an
+            // unavailable tracking registration would take the whole block down
+            // rather than costing it a completion description.
+            if (typeof sdk.registerTracking === 'function') {
+                sdk.registerTracking({
+                    completion: {
+                        description: requireCompletion
+                            ? 'Completes after the learner opens every stage that has details'
+                            : 'Completes on load (static or pinned diagram, or Require completion off)'
+                    }
+                });
+            }
+
+            // ---- Build DOM ----
+            const app = document.getElementById('app');
+            app.innerHTML = '';
+
+            const diagram = document.createElement('div');
+            diagram.className = 'diagram';
+            if (pinned) diagram.classList.add('is-highlighting');
+            if (interactiveReveal) diagram.classList.add('has-reveal');
+            if (pinned && config.highlightLabels === 'active') diagram.classList.add('labels-active-only');
+            const small = config.stageSize === 'small';
+            if (small) diagram.classList.add('is-small');
+            // Large stages span the block, so only Small has anything to align.
+            if (small) diagram.classList.add('is-align-' + (config.stageAlign === 'left' || config.stageAlign === 'right' ? config.stageAlign : 'center'));
+
+            // Room for the hover lift and glow. The block keeps nearly all of
+            // it inside its own edges, so its own padding holds the shadow and
+            // a lesson with zero block padding still shows it: 28px above a
+            // lifted or spotlit shape (the glow reaches about 33px), and 8px
+            // below for the focus ring under the last row of buttons. A
+            // static diagram has neither. Only the glow's faint last few
+            // pixels ask the host for bleed past the top edge. The stylesheet
+            // adds what the host reports granting, never the request, so the
+            // shapes can't be pushed past the block's edges.
+            const roomTop = interactiveReveal || pinned ? 28 : 0;
+            const roomBottom = interactiveReveal ? 8 : 0;
+            diagram.style.setProperty('--room-top', roomTop + 'px');
+            diagram.style.setProperty('--room-bottom', roomBottom + 'px');
+            if (typeof sdk.setBleed === 'function') sdk.setBleed({ top: roomTop ? 8 : 0, bottom: 0, left: 40, right: 40 });
+
+            // Global shape: clamp to 0-50% so the box stays a valid square/circle.
+            let radius = Number(config.shapeRadius);
+            if (!Number.isFinite(radius)) radius = 50;
+            radius = Math.max(0, Math.min(50, radius));
+            diagram.style.setProperty('--radius', radius + '%');
+
+            // Icon size as a percent of the shape.
+            let iconScale = Number(config.iconScale);
+            if (!Number.isFinite(iconScale)) iconScale = 56;
+            iconScale = Math.max(small ? SMALL_ICON_MIN : 30, Math.min(90, iconScale));
+            diagram.style.setProperty('--icon-scale', iconScale + '%');
+
+            // Connector rail thickness in px; 0 removes the line.
+            let bar = Number(config.connectorThickness);
+            if (!Number.isFinite(bar)) bar = 6;
+            bar = Math.max(0, Math.min(10, bar));
+            diagram.style.setProperty('--bar', bar + 'px');
+
+            // Detail card corner rounding in px (reveal card only). Only a
+            // saved number overrides; blank or missing follows the course's
+            // Medium radius (square where no host sends it). Number(null) is 0,
+            // so test the type rather than coercing.
+            const cardRadius = typeof config.cardRadius === 'number' && Number.isFinite(config.cardRadius)
+                ? Math.max(0, Math.min(24, config.cardRadius))
+                : null;
+
+            const headingHtml = (config.heading || '').trim();
+            let headingId = '';
+            if (headingHtml) {
+                const heading = document.createElement('div');
+                heading.className = 'diagram__heading';
+                headingId = 'pd-heading';
+                heading.id = headingId;
+                // Inline editing: the author can click the heading in the block
+                // and type over it, instead of going to the sidebar.
+                heading.setAttribute('data-form-key', 'heading');
+                heading.innerHTML = headingHtml;
+                diagram.appendChild(heading);
+            }
+
+            // Instructions only show when learners can select stages. A
+            // placement saved before the field existed shows the default; a
+            // cleared field leaves no gap.
+            const instructionsHtml = config.instructions === undefined ? DEFAULT_INSTRUCTIONS : String(config.instructions || '').trim();
+            if (interactiveReveal && hasText(instructionsHtml)) {
+                const instructions = document.createElement('div');
+                instructions.className = 'diagram__instructions';
+                instructions.setAttribute('data-form-key', 'instructions');
+                instructions.innerHTML = instructionsHtml;
+                diagram.appendChild(instructions);
+            }
+
+            const list = document.createElement('ol');
+            list.className = 'steps';
+            if (headingId) {
+                list.setAttribute('aria-labelledby', headingId);
+            } else {
+                list.setAttribute('aria-label', a11y('listLabel'));
+            }
+
+            const cardId = 'pd-card';
+            const triggers = [];    // clickable stages: { sid, li, button, stage, i }
+            const detailSids = [];  // runtime ids of stages that have details
+
+            stages.forEach((stage, i) => {
+                const color = (stage.color && String(stage.color).trim()) || '#888888';
+                const labelText = toText(stage.label);
+                const sid = stage.$id || ('idx-' + i);
+                const clickable = interactiveReveal && hasText(stage.details);
+                const isActive = i === targetIndex;
+
+                const li = document.createElement('li');
+                li.className = 'stage' + (isActive ? ' is-active' : '');
+                li.style.setProperty('--c', color);
+                if (isActive) li.setAttribute('aria-current', 'step');
+                // A non-clickable stage with only a decorative icon (empty label)
+                // would be an unnamed list item; give it a positional name.
+                if (!labelText && !clickable) li.setAttribute('aria-label', stepName(i));
+
+                // The stage's flow/interaction wrapper: a <button> when it reveals
+                // a card, a plain <div> otherwise. Layout lives on .stage__inner.
+                const inner = document.createElement(clickable ? 'button' : 'div');
+                inner.className = 'stage__inner' + (clickable ? ' stage__trigger' : '');
+                if (clickable) {
+                    inner.type = 'button';
+                    inner.setAttribute('aria-expanded', 'false');
+                    inner.setAttribute('aria-controls', cardId);
+                    if (!labelText) inner.setAttribute('aria-label', stepName(i));
+                }
+
+                const circle = document.createElement('div');
+                circle.className = 'stage__circle';
+
+                const icon = document.createElement('span');
+                icon.className = 'stage__icon';
+                const asset = stage.icon;
+                if (asset && asset.url) {
+                    const img = document.createElement('img');
+                    img.src = asset.url;
+                    img.alt = ''; // decorative - the label names the stage
+                    icon.appendChild(img);
+                }
+                const ox = Number(stage.iconOffsetX) || 0;
+                const oy = Number(stage.iconOffsetY) || 0;
+                if (ox || oy) icon.style.transform = 'translate(' + ox + 'px, ' + oy + 'px)';
+                circle.appendChild(icon);
+
+                const label = document.createElement('div');
+                label.className = 'stage__label';
+                // Inline editing for this stage's label. The index has to be the
+                // stage's position in the SAVED stages array; the render walks
+                // config.stages in order with no filter or sort, so the loop
+                // counter is that position. Any future filtering or sorting here
+                // would break that and the saved position would have to be
+                // carried through instead.
+                label.setAttribute('data-form-key', 'stages.' + i + '.label');
+                // Richtext straight from the RTE, so the author's own type
+                // styling carries through. Gated on hasText so an author who
+                // opens the editor and types nothing leaves an empty <p> out of
+                // the DOM rather than in it.
+                if (hasText(stage.label)) label.innerHTML = stage.label;
+
+                inner.appendChild(circle);
+                inner.appendChild(label);
+
+                // Viewed state: each selectable stage shows a dot under its label
+                // that disappears once the stage is opened (CSS), and screen
+                // readers hear the Viewed word. The author's text never changes.
+                let viewed = null;
+                if (clickable) {
+                    viewed = document.createElement('span');
+                    viewed.className = 'visually-hidden';
+                    inner.appendChild(viewed);
+                }
+                li.appendChild(inner);
+
+                if (clickable) {
+                    triggers.push({ sid: sid, li: li, button: inner, stage: stage, i: i, viewed: viewed });
+                    detailSids.push(sid);
+                    inner.addEventListener('click', () => select(sid));
+                }
+
+                list.appendChild(li);
+            });
+
+            const rail = document.createElement('div');
+            rail.className = 'rail';
+            rail.setAttribute('aria-hidden', 'true');
+
+            // Single reveal card, shared beneath the diagram.
+            const card = document.createElement('div');
+            card.className = 'stage__card';
+            card.id = cardId;
+            card.setAttribute('role', 'region');
+            card.setAttribute('aria-live', 'polite');
+            card.hidden = true;
+            if (cardRadius !== null) card.style.setProperty('--card-radius', cardRadius + 'px');
+
+            diagram.appendChild(list);
+            diagram.appendChild(rail);
+            diagram.appendChild(card);
+            app.appendChild(diagram);
+
+            // ---- Selection (reveal mode): one card open at a time ----
+            let selectedId = null;
+            const opened = new Set();
+            // Position of the stage whose card is open, so the vertical split
+            // layout can line the card up with it. null when nothing is open.
+            let openIndex = null;
+
+            function openCard(t) {
+                const shapeColor = (t.stage.color && String(t.stage.color).trim()) || '#888888';
+                // Per-stage card color override tints the card; otherwise it
+                // follows the stage's shape color.
+                const tintBase = (t.stage.cardColor && String(t.stage.cardColor).trim()) || shapeColor;
+                const labelText = toText(t.stage.label);
+                // CSS mixes 15% of this into white, so a course swatch tints too.
+                card.style.setProperty('--tint-base', tintBase);
+                // The spotlit stage already names the card; a title would repeat
+                // it. Kept for assistive tech via the card's aria-label.
+                card.setAttribute('aria-label',
+                    fill(a11y('detailsLabel'), { stage: labelText || stepName(t.i) }));
+                // Unhide BEFORE writing the body. This is an aria-live region,
+                // and screen readers are unreliable about announcing content
+                // added while the region was still display:none.
+                card.hidden = false;
+                card.innerHTML = '';
+                const body = document.createElement('div');
+                body.className = 'stage__card-body';
+                // Inline editing for this stage's details. t.i is the stage's
+                // position in the saved stages array - NOT its position in
+                // `triggers`, which only holds stages that have details, so its
+                // index would point at the wrong stage as soon as any stage is
+                // left blank. The pinned-card path passes targetIndex, which is
+                // a saved position too.
+                body.setAttribute('data-form-key', 'stages.' + t.i + '.details');
+                body.innerHTML = t.stage.details;
+                card.appendChild(body);
+                openIndex = t.i;
+            }
+
+            function applySelection() {
+                triggers.forEach((t) => {
+                    const active = t.sid === selectedId;
+                    t.li.classList.toggle('is-active', active);
+                    if (active) t.li.setAttribute('aria-current', 'step');
+                    else t.li.removeAttribute('aria-current');
+                    t.button.setAttribute('aria-expanded', active ? 'true' : 'false');
+                });
+                // Spotlight the selected stage and dim the rest.
+                diagram.classList.toggle('is-highlighting', selectedId !== null);
+                if (selectedId === null) {
+                    card.hidden = true;
+                    card.innerHTML = '';
+                    openIndex = null;
+                    positionCard();
+                    return;
+                }
+                const t = triggers.find((x) => x.sid === selectedId);
+                openCard(t);
+                positionCard();
+                opened.add(selectedId);
+                t.li.classList.add('is-viewed');
+                if (t.viewed) t.viewed.textContent = ', ' + a11y('viewedLabel');
+                // An unlabeled stage is named by aria-label, which hides its
+                // content from screen readers, so the word goes there instead.
+                if (!toText(t.stage.label)) t.button.setAttribute('aria-label', stepName(t.i) + ', ' + a11y('viewedLabel'));
+                // Complete once every stage that has details has been opened.
+                if (detailSids.every((id) => opened.has(id))) sdk.markAsComplete();
+            }
+
+            // Clicking a stage opens it; clicking the open one again closes it.
+            function select(sid) {
+                selectedId = (selectedId === sid) ? null : sid;
+                applySelection();
+            }
+
+            // Return to the all-stages view (used by click-away and Escape).
+            function clearSelection() {
+                if (selectedId === null) return;
+                selectedId = null;
+                applySelection();
+            }
+
+            if (pinnedCard) {
+                // Locked reveal: the pinned stage's card is open from the start
+                // and the learner can't change it.
+                openCard({ stage: target, i: targetIndex });
+            }
+
+            if (interactiveReveal) {
+                // A click outside any stage or the card returns to the all-stages
+                // view; Escape does the same for keyboard users.
+                document.addEventListener('click', (e) => {
+                    if (selectedId === null) return;
+                    const el = e.target;
+                    if (el && el.closest && (el.closest('.stage__trigger') || el.closest('.stage__card'))) return;
+                    clearSelection();
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') clearSelection();
+                });
+            }
+
+            // ---- Layout: orientation + dynamic circle + gradient rail ----
+            let vertical = false;
+
+            // Size circles to the available per-step width so high step counts
+            // shrink to fit instead of overflowing. Only for the Large stage
+            // size laid out in a row: Small and the vertical layout use fixed
+            // sizes set in CSS.
+            function sizeCircles() {
+                let listW = list.clientWidth;
+                if (!listW) {
+                    const dcs = getComputedStyle(diagram);
+                    const pad = (parseFloat(dcs.paddingLeft) || 0) + (parseFloat(dcs.paddingRight) || 0);
+                    listW = (diagram.clientWidth - pad) || 0;
+                }
+                if (listW <= 0 || N < 1) return;
+                const cs = getComputedStyle(list);
+                const gap = parseFloat(cs.columnGap || cs.gap || '0') || 0;
+                const stageW = (listW - (N - 1) * gap) / N;
+                const size = Math.max(MIN_CIRCLE, Math.min(MAX_CIRCLE, Math.floor(stageW)));
+                diagram.style.setProperty('--circle', size + 'px');
+            }
+
+            function layoutRail() {
+                rail.innerHTML = '';
+                if (bar <= 0) return;
+                const circles = Array.from(list.querySelectorAll('.stage__circle'));
+                if (circles.length < 2) return;
+
+                const origin = diagram.getBoundingClientRect();
+                const geo = circles.map((c) => {
+                    const r = c.getBoundingClientRect();
+                    return {
+                        x: r.left - origin.left + r.width / 2,
+                        y: r.top - origin.top + r.height / 2,
+                        r: Math.min(r.width, r.height) / 2
+                    };
+                });
+                const colors = stages.map((s) => (s.color && String(s.color).trim()) || '#888888');
+
+                // One gradient segment per gap, drawn center-to-center. The
+                // opaque shapes sit on top (z-index), hiding the portion that
+                // runs beneath them, so the rail only reads in the gaps.
+                for (let i = 0; i < geo.length - 1; i++) {
+                    const a = geo[i];
+                    const b = geo[i + 1];
+                    const seg = document.createElement('div');
+                    seg.className = 'rail-seg';
+                    if (vertical) {
+                        const top = a.y;
+                        const len = b.y - top;
+                        seg.classList.add('rail-seg--vertical');
+                        seg.style.left = a.x + 'px';
+                        seg.style.top = top + 'px';
+                        seg.style.height = Math.max(0, len) + 'px';
+                        seg.style.background = 'linear-gradient(to bottom, ' + colors[i] + ', ' + colors[i + 1] + ')';
+                    } else {
+                        const leftX = a.x;
+                        const len = b.x - leftX;
+                        seg.classList.add('rail-seg--horizontal');
+                        seg.style.top = a.y + 'px';
+                        seg.style.left = leftX + 'px';
+                        seg.style.width = Math.max(0, len) + 'px';
+                        seg.style.background = 'linear-gradient(to right, ' + colors[i] + ', ' + colors[i + 1] + ')';
+                    }
+                    rail.appendChild(seg);
+                }
+            }
+
+            // In the vertical layout an open card moves into a second column and
+            // is nudged down to sit beside the stage it belongs to, rather than
+            // floating at the middle of the stack. The split is toggled from here
+            // rather than matched with CSS :has(): the offset has to be measured
+            // in JS anyway, and a class also works where :has() isn't supported.
+            function positionCard() {
+                const split = vertical && !card.hidden;
+                diagram.classList.toggle('is-split', split);
+                // Cleared first so the height below is measured without it.
+                card.style.marginTop = '';
+                if (!split || openIndex === null) return;
+                const circle = list.querySelectorAll('.stage__circle')[openIndex];
+                if (!circle) return;
+                // The stack and the card start at the same grid row edge
+                // (align-items: start), so the offset is just the circle's
+                // center minus half the card - which centers the two on each
+                // other. Never negative: a tall card beside the first stage
+                // sits flush with the top instead of overhanging it.
+                const listTop = list.getBoundingClientRect().top;
+                const cr = circle.getBoundingClientRect();
+                const centerY = (cr.top - listTop) + cr.height / 2;
+                const offset = centerY - card.offsetHeight / 2;
+                card.style.marginTop = Math.max(0, Math.round(offset)) + 'px';
+            }
+
+            function relayout() {
+                const w = diagram.clientWidth || app.clientWidth || 0;
+                // Vertical ONLY at narrow (mobile / skinny block) widths - never
+                // because of step count. Single-step diagrams never go vertical.
+                vertical = N > 1 && w < MOBILE_BP;
+                diagram.classList.toggle('is-vertical', vertical);
+                // Small stages pull together in a row; stacked, they only
+                // take the smaller shape.
+                diagram.classList.toggle('is-compact', small && !vertical);
+                if (vertical) {
+                    diagram.style.removeProperty('--circle'); // let CSS set it
+                } else if (small) {
+                    diagram.style.setProperty('--circle', SMALL_CIRCLE + 'px');
+                } else {
+                    sizeCircles();
+                }
+                layoutRail();
+                positionCard();
+            }
+
+            // A layout pass measures every circle, so bursts of resize callbacks
+            // are coalesced into one pass per frame.
+            let layoutQueued = false;
+            function scheduleRelayout() {
+                if (layoutQueued) return;
+                layoutQueued = true;
+                requestAnimationFrame(() => {
+                    layoutQueued = false;
+                    relayout();
+                });
+            }
+
+            relayout();
+
+            if (typeof ResizeObserver !== 'undefined') {
+                // Fires once on observe, which covers the post-paint pass the
+                // initial call can miss, and again on any width change - so the
+                // window resize listener would only duplicate it. It watches the
+                // border box so a change in the block's edge room (granted by
+                // the host after load) also re-places the line: that moves the
+                // shapes without changing the size of the content inside.
+                const ro = new ResizeObserver(scheduleRelayout);
+                ro.observe(diagram, { box: 'border-box' });
+            } else {
+                scheduleRelayout();
+                window.addEventListener('resize', scheduleRelayout);
+            }
+
+            // Non-interactive diagrams (static or pinned) complete immediately;
+            // interactive reveal completes once all detail stages are opened.
+            if (!requireCompletion) sdk.markAsComplete();
+        });
+    </script>
+
+
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

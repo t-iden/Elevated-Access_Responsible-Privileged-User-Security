@@ -1,0 +1,687 @@
+{
+  "version": 1,
+  "name": "Sorting activity with feedback",
+  "formElements": [
+    {
+      "type": "panel",
+      "headerTitle": "Content",
+      "expandable": false,
+      "formElements": [
+        {
+          "type": "richtext-input",
+          "formKey": "titre",
+          "label": "Activity title",
+          "labelPosition": "top",
+          "placeholder": "e.g. OEMC Rating — Sorting situations",
+          "inputMinHeight": "40px"
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "instructions",
+          "label": "Instructions",
+          "labelPosition": "top",
+          "placeholder": "e.g. Drag each clinical situation into the corresponding rating zone.",
+          "inputMinHeight": "40px"
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "libelle1",
+          "label": "Category 1 label",
+          "labelPosition": "top",
+          "placeholder": "e.g. Retain -1.0",
+          "inputMinHeight": "40px"
+        },
+        {
+          "type": "collection-manager",
+          "formKey": "items1",
+          "itemSingularLabel": "Item",
+          "itemPluralLabel": "Items (Category 1)",
+          "itemTitleProperty": "texte",
+          "itemEditorFormElements": [
+            {
+              "type": "richtext-input",
+              "formKey": "texte",
+              "label": "Situation text",
+              "labelPosition": "top"
+            },
+            {
+              "type": "richtext-input",
+              "formKey": "retroactionCorrecte",
+              "label": "Feedback if correct",
+              "labelPosition": "top"
+            },
+            {
+              "type": "richtext-input",
+              "formKey": "retroactionIncorrecte",
+              "label": "Feedback if incorrect",
+              "labelPosition": "top"
+            }
+          ]
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "libelle2",
+          "label": "Category 2 label",
+          "labelPosition": "top",
+          "placeholder": "e.g. Retain -2.0",
+          "inputMinHeight": "40px"
+        },
+        {
+          "type": "collection-manager",
+          "formKey": "items2",
+          "itemSingularLabel": "Item",
+          "itemPluralLabel": "Items (Category 2)",
+          "itemTitleProperty": "texte",
+          "itemEditorFormElements": [
+            {
+              "type": "richtext-input",
+              "formKey": "texte",
+              "label": "Situation text",
+              "labelPosition": "top"
+            },
+            {
+              "type": "richtext-input",
+              "formKey": "retroactionCorrecte",
+              "label": "Feedback if correct",
+              "labelPosition": "top"
+            },
+            {
+              "type": "richtext-input",
+              "formKey": "retroactionIncorrecte",
+              "label": "Feedback if incorrect",
+              "labelPosition": "top"
+            }
+          ]
+        },
+        {
+          "type": "collection-manager",
+          "formKey": "categoriesAddt",
+          "itemSingularLabel": "Additional category",
+          "itemPluralLabel": "Additional categories",
+          "itemTitleProperty": "libelle",
+          "helperText": "Optional categories 3 and 4. Items are nested inside — deleting a category removes its items too. (Only the first 2 additional categories are used.)",
+          "itemEditorFormElements": [
+            {
+              "type": "richtext-input",
+              "formKey": "libelle",
+              "label": "Category label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Retain -3.0",
+              "inputMinHeight": "40px"
+            },
+            {
+              "type": "collection-manager",
+              "formKey": "items",
+              "itemSingularLabel": "Item",
+              "itemPluralLabel": "Items",
+              "itemTitleProperty": "texte",
+              "itemEditorFormElements": [
+                {
+                  "type": "richtext-input",
+                  "formKey": "texte",
+                  "label": "Situation text",
+                  "labelPosition": "top"
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "retroactionCorrecte",
+                  "label": "Feedback if correct",
+                  "labelPosition": "top"
+                },
+                {
+                  "type": "richtext-input",
+                  "formKey": "retroactionIncorrecte",
+                  "label": "Feedback if incorrect",
+                  "labelPosition": "top"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Behavior",
+      "expandable": true,
+      "collapsed": true,
+      "formElements": [
+        {
+          "type": "toggle-input",
+          "formKey": "melangerCartes",
+          "label": "Shuffle card order",
+          "helperText": "If disabled, cards alternate between categories (one item from each category in turn)."
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "afficherRetroaction",
+          "label": "Show per-item feedback",
+          "helperText": "If disabled, no feedback message is shown after each drop.",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              {
+                "fieldPath": "$form.activerNotePassage",
+                "fieldType": "boolean",
+                "condition": {
+                  "operator": "eq",
+                  "matchValue": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "remettreCarteSurPile",
+          "label": "Return card to pile on wrong drop",
+          "helperText": "A wrong drop sends the card back to the pile instead of leaving it in the zone.",
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              {
+                "fieldPath": "$form.afficherRetroaction",
+                "fieldType": "boolean",
+                "condition": {
+                  "operator": "eq",
+                  "matchValue": false
+                }
+              },
+              {
+                "fieldPath": "$form.activerNotePassage",
+                "fieldType": "boolean",
+                "condition": {
+                  "operator": "eq",
+                  "matchValue": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "showResultsScreen",
+          "label": "Show results screen",
+          "helperText": "Displays a summary screen at the end of the activity."
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "activerNotePassage",
+          "label": "Require passing score to continue",
+          "helperText": "When a passing score is required, feedback is automatically disabled and returning the card to the pile is enabled by default."
+        },
+        {
+          "type": "slider-input",
+          "formKey": "notePassage",
+          "label": "Passing score (%)",
+          "minValue": 0,
+          "maxValue": 100,
+          "stepSize": 1,
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              {
+                "fieldPath": "$form.activerNotePassage",
+                "fieldType": "boolean",
+                "condition": {
+                  "operator": "eq",
+                  "matchValue": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "slider-input",
+          "formKey": "nombreEssaisAvantCompletion",
+          "label": "Attempts before completion",
+          "helperText": "Maximum tries before the activity is marked complete. Set to 0 for unlimited attempts until the passing score is reached.",
+          "minValue": 0,
+          "maxValue": 10,
+          "stepSize": 1,
+          "defaultValue": 0,
+          "visibilityCondition": {
+            "operator": "and",
+            "conditions": [
+              {
+                "fieldPath": "$form.activerNotePassage",
+                "fieldType": "boolean",
+                "condition": {
+                  "operator": "eq",
+                  "matchValue": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "browserStorage",
+          "label": "Also remember progress in the browser",
+          "helperText": "To test resume in Review 360 or a preview when needed. Outside an LMS, progress is already kept there. Turn off before publishing: in an LMS, a shared computer could show another learner's progress."
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Labels",
+      "expandable": true,
+      "collapsed": true,
+      "formElements": [
+        {
+          "type": "text-input",
+          "formKey": "texteRecommencer",
+          "label": "Replay button",
+          "labelPosition": "top",
+          "placeholder": "e.g. REPLAY",
+          "helperText": "Text shown on the replay control (results screen and end of activity)."
+        },
+        {
+          "type": "text-input",
+          "formKey": "texteResultatsTitre",
+          "label": "Results screen heading",
+          "labelPosition": "top",
+          "placeholder": "e.g. Results"
+        },
+        {
+          "type": "text-input",
+          "formKey": "texteLienEvitement",
+          "label": "Skip-to-zones link (keyboard users)",
+          "labelPosition": "top",
+          "placeholder": "e.g. Skip to drop zones",
+          "helperText": "Hidden link that appears on keyboard focus, letting keyboard users jump past the header straight to the drop zones."
+        },
+        {
+          "type": "panel",
+          "headerTitle": "Results screen labels",
+          "expandable": true,
+          "collapsed": true,
+          "formElements": [
+            {
+              "type": "text-input",
+              "formKey": "texteScoreLabel",
+              "label": "Score label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Score:"
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteVotreReponse",
+              "label": "\"Your answer\" label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Your answer:"
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteBonneReponse",
+              "label": "\"Correct answer\" label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Correct answer:"
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteRetroactionLabel",
+              "label": "\"Feedback\" label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Feedback:"
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteItemLabel",
+              "label": "Item number label",
+              "labelPosition": "top",
+              "placeholder": "e.g. Item",
+              "helperText": "Shown before the item number, e.g. \"Item 3\"."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteResumeScore",
+              "label": "Score summary",
+              "labelPosition": "top",
+              "placeholder": "e.g. {correct} / {total} Correct ({percent} %)",
+              "helperText": "Available placeholders: {correct}, {total}, {percent}."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteEssai",
+              "label": "Attempt counter",
+              "labelPosition": "top",
+              "placeholder": "e.g. Attempt {n} of {max}",
+              "helperText": "Shown when a maximum number of attempts is set. Placeholders: {n}, {max}."
+            },
+            {
+              "type": "text-input",
+              "formKey": "textePasReussi",
+              "label": "Passing score not reached message",
+              "labelPosition": "top",
+              "placeholder": "e.g. Passing score not reached"
+            }
+          ]
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "texteIndiceClavier",
+          "label": "Keyboard hint",
+          "labelPosition": "top",
+          "helperText": "Shown below the drop zones once a card is selected via keyboard."
+        },
+        {
+          "type": "panel",
+          "headerTitle": "Accessibility announcements",
+          "expandable": true,
+          "collapsed": true,
+          "helperText": "Read aloud by screen readers only — not visible on screen. Keep them in the language of this version of the activity.",
+          "formElements": [
+            {
+              "type": "text-input",
+              "formKey": "texteZoneAria",
+              "label": "Zone label prefix (screen reader)",
+              "labelPosition": "top",
+              "placeholder": "e.g. Zone",
+              "helperText": "Announced as \"{prefix}: {category label}\" when a zone receives focus."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteCarteAria",
+              "label": "Card label (screen reader)",
+              "labelPosition": "top",
+              "placeholder": "e.g. Item {n} of {total}: {texte}. Press Enter or Space to select, then Tab to a zone to drop.",
+              "helperText": "Placeholders: {n}, {total}, {texte}."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceGlisse",
+              "label": "Announcement — dragging",
+              "labelPosition": "top",
+              "placeholder": "e.g. Dragging item. Move it over a zone and release to drop."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceSelection",
+              "label": "Announcement — item selected (keyboard)",
+              "labelPosition": "top",
+              "placeholder": "e.g. Item selected. Use Tab or arrow keys to move between zones, then press Enter or Space to drop."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceCorrect",
+              "label": "Announcement — correct prefix",
+              "labelPosition": "top",
+              "placeholder": "e.g. Correct."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceIncorrect",
+              "label": "Announcement — incorrect prefix",
+              "labelPosition": "top",
+              "placeholder": "e.g. Incorrect."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceNouvelItem",
+              "label": "Announcement — new item",
+              "labelPosition": "top",
+              "placeholder": "e.g. New item {n} of {total}: {texte}",
+              "helperText": "Placeholders: {n}, {total}, {texte}."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceFin",
+              "label": "Announcement — activity complete",
+              "labelPosition": "top",
+              "placeholder": "e.g. All items placed. Activity complete."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceAnnulation",
+              "label": "Announcement — selection cancelled",
+              "labelPosition": "top",
+              "placeholder": "e.g. Selection cancelled."
+            },
+            {
+              "type": "text-input",
+              "formKey": "texteAnnonceRetourPile",
+              "label": "Announcement — card returned to pile",
+              "labelPosition": "top",
+              "placeholder": "e.g. Incorrect. The card was returned to the pile. Try again."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Style",
+      "expandable": true,
+      "collapsed": true,
+      "formElements": [
+        {
+          "type": "color-input",
+          "formKey": "couleurPrincipale",
+          "label": "Primary color",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Used for the title and all text. Can be overridden per section below."
+        },
+        {
+          "type": "color-input",
+          "formKey": "couleurAccent",
+          "label": "Accent color",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Used for the title border, card border, and buttons."
+        },
+        {
+          "type": "selector-input",
+          "formKey": "curseurGlissement",
+          "label": "Drag cursor style",
+          "labelPosition": "top",
+          "options": [
+            { "label": "Hand", "value": "main" },
+            { "label": "Move", "value": "drag" }
+          ],
+          "helperText": "Hand shows a grab cursor with a handle indicator on each card. Move uses a move pointer like Rise sorting activities."
+        },
+        {
+          "type": "selector-input",
+          "formKey": "theme",
+          "label": "Preset theme",
+          "labelPosition": "top",
+          "options": [
+            { "label": "Light", "value": "light" },
+            { "label": "Dark", "value": "dark" },
+            { "label": "Neutral", "value": "neutral" }
+          ],
+          "helperText": "Coordinates background, surface, text, and border colors. Custom colors set below always override the theme."
+        },
+        {
+          "type": "panel",
+          "headerTitle": "Items and drop zones",
+          "expandable": true,
+          "collapsed": true,
+          "formElements": [
+            {
+              "type": "panel",
+              "headerTitle": "Items",
+              "expandable": true,
+              "collapsed": true,
+              "formElements": [
+                {
+                  "type": "color-input",
+                  "formKey": "couleurFondCarte",
+                  "label": "Background color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "couleurBordureCarte",
+                  "label": "Top border color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true,
+                  "helperText": "Accent border at the top of the card."
+                },
+                {
+                  "type": "slider-input",
+                  "formKey": "rayonCarte",
+                  "label": "Corner radius (px)",
+                  "minValue": 0,
+                  "maxValue": 40,
+                  "stepSize": 1
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "headerTitle": "Drop zones",
+              "expandable": true,
+              "collapsed": true,
+              "formElements": [
+                {
+                  "type": "color-input",
+                  "formKey": "couleurFondZoneCible",
+                  "label": "Background color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "couleurFondZoneCibleSurvol",
+                  "label": "Hover background color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "couleurBordureZoneCible",
+                  "label": "Border color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "slider-input",
+                  "formKey": "rayonZoneCible",
+                  "label": "Corner radius (px)",
+                  "minValue": 0,
+                  "maxValue": 40,
+                  "stepSize": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "panel",
+          "headerTitle": "Feedback",
+          "expandable": true,
+          "collapsed": true,
+          "formElements": [
+            {
+              "type": "slider-input",
+              "formKey": "rayonRetroaction",
+              "label": "Corner radius (px)",
+              "minValue": 0,
+              "maxValue": 40,
+              "stepSize": 1
+            },
+            {
+              "type": "slider-input",
+              "formKey": "epaisseurBordureRetroaction",
+              "label": "Border thickness (px)",
+              "minValue": 0,
+              "maxValue": 8,
+              "stepSize": 1
+            },
+            {
+              "type": "panel",
+              "headerTitle": "Correct",
+              "expandable": true,
+              "collapsed": true,
+              "formElements": [
+                {
+                  "type": "color-input",
+                  "formKey": "couleurFondRetroactionCorrecte",
+                  "label": "Background color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "couleurBordureRetroactionCorrecte",
+                  "label": "Border color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "headerTitle": "Incorrect",
+              "expandable": true,
+              "collapsed": true,
+              "formElements": [
+                {
+                  "type": "color-input",
+                  "formKey": "couleurFondRetroactionIncorrecte",
+                  "label": "Background color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                },
+                {
+                  "type": "color-input",
+                  "formKey": "couleurBordureRetroactionIncorrecte",
+                  "label": "Border color",
+                  "labelPosition": "top",
+                  "isClearColorAvailable": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "panel",
+          "headerTitle": "Results panel",
+          "expandable": true,
+          "collapsed": true,
+          "formElements": [
+            {
+              "type": "slider-input",
+              "formKey": "tailleTexteVoletResultats",
+              "label": "Results panel text size (px)",
+              "minValue": 10,
+              "maxValue": 28,
+              "stepSize": 1,
+              "defaultValue": 18
+            },
+            {
+              "type": "slider-input",
+              "formKey": "tailleTitreVoletResultats",
+              "label": "\"Results\" title size (px)",
+              "minValue": 12,
+              "maxValue": 40,
+              "stepSize": 1,
+              "defaultValue": 24
+            },
+            {
+              "type": "slider-input",
+              "formKey": "tailleScoreVoletResultats",
+              "label": "Score size (px)",
+              "minValue": 10,
+              "maxValue": 36,
+              "stepSize": 1,
+              "defaultValue": 20
+            },
+            {
+              "type": "color-input",
+              "formKey": "couleurTexteResultats",
+              "label": "Text color",
+              "labelPosition": "top",
+              "isClearColorAvailable": true,
+              "helperText": "Overrides the primary color for the results panel."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

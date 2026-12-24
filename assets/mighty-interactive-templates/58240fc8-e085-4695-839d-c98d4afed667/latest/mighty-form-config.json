@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "name": "Knowledge Check – Single Choice",
+  "formElements": [
+    {
+      "type": "panel",
+      "headerTitle": "Question",
+      "formElements": [
+        {
+          "type": "text-input",
+          "formKey": "questionTitle",
+          "label": "Question title",
+          "labelPosition": "top"
+        },
+        {
+          "type": "text-input",
+          "formKey": "instructionText",
+          "label": "Instruction text (optional)",
+          "labelPosition": "top",
+          "helperText": "e.g. Select the best answer"
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Answer choices",
+      "formElements": [
+        {
+          "type": "collection-manager",
+          "formKey": "choices",
+          "itemSingularLabel": "Choice",
+          "itemPluralLabel": "Choices",
+          "itemTitleProperty": "answerText",
+          "itemEditorFormElements": [
+            {
+              "type": "text-input",
+              "formKey": "answerText",
+              "label": "Answer text",
+              "labelPosition": "top"
+            },
+            {
+              "type": "toggle-input",
+              "formKey": "isCorrect",
+              "label": "This is the correct answer",
+              "labelPosition": "right"
+            },
+            {
+              "type": "text-input",
+              "formKey": "feedbackTitle",
+              "label": "Feedback title",
+              "labelPosition": "top",
+              "helperText": "e.g. Correct!, Not Quite, Best Move"
+            },
+            {
+              "type": "textarea-input",
+              "formKey": "feedbackBody",
+              "label": "Feedback explanation",
+              "labelPosition": "top",
+              "rows": 3
+            },
+            {
+              "type": "text-input",
+              "formKey": "feedbackIcon",
+              "label": "Feedback icon (emoji)",
+              "labelPosition": "top",
+              "helperText": "e.g. ✅ ❌ ⚠️ 💡 🎯"
+            },
+            {
+              "type": "color-input",
+              "formKey": "feedbackBg",
+              "label": "Feedback background color",
+              "labelPosition": "top"
+            },
+            {
+              "type": "color-input",
+              "formKey": "feedbackBorder",
+              "label": "Feedback border color",
+              "labelPosition": "top"
+            },
+            {
+              "type": "color-input",
+              "formKey": "feedbackBadgeBg",
+              "label": "Feedback badge color",
+              "labelPosition": "top"
+            },
+            {
+              "type": "color-input",
+              "formKey": "feedbackTitleColor",
+              "label": "Feedback title text color",
+              "labelPosition": "top"
+            },
+            {
+              "type": "color-input",
+              "formKey": "feedbackBodyColor",
+              "label": "Feedback body text color",
+              "labelPosition": "top"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Appearance",
+      "expandable": true,
+      "collapsed": true,
+      "formElements": [
+        {
+          "type": "color-input",
+          "formKey": "colorBg",
+          "label": "Page background",
+          "labelPosition": "top",
+          "isClearColorAvailable": true,
+          "helperText": "Clear to inherit the lesson background"
+        },
+        {
+          "type": "color-input",
+          "formKey": "colorCard",
+          "label": "Answer card background",
+          "labelPosition": "top"
+        },
+        {
+          "type": "color-input",
+          "formKey": "colorCardBorder",
+          "label": "Answer card border",
+          "labelPosition": "top"
+        },
+        {
+          "type": "color-input",
+          "formKey": "colorCardText",
+          "label": "Answer text color",
+          "labelPosition": "top"
+        },
+        {
+          "type": "color-input",
+          "formKey": "colorQuestion",
+          "label": "Question text color",
+          "labelPosition": "top"
+        }
+      ]
+    }
+  ]
+}

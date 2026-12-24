@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "name": "Tabbed reveal activity",
+  "formElements": [
+    {
+      "type": "panel",
+      "headerTitle": "Content",
+      "formElements": [
+        {
+          "type": "text-input",
+          "formKey": "heading",
+          "label": "Heading",
+          "labelPosition": "top"
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "introduction",
+          "label": "Introduction",
+          "labelPosition": "top",
+          "inputMinHeight": "140px"
+        },
+        {
+          "type": "text-input",
+          "formKey": "closingHeading",
+          "label": "Key takeaway heading",
+          "labelPosition": "top"
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "closing",
+          "label": "Key takeaway text",
+          "labelPosition": "top",
+          "inputMinHeight": "140px"
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "headerTitle": "Appearance",
+      "expandable": true,
+      "collapsed": false,
+      "formElements": [
+        {
+          "type": "color-input",
+          "formKey": "headingColor",
+          "label": "Heading colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true
+        },
+        {
+          "type": "color-input",
+          "formKey": "takeawayBackgroundColor",
+          "label": "Key takeaway background colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true
+        },
+        {
+          "type": "color-input",
+          "formKey": "takeawayAccentColor",
+          "label": "Key takeaway accent colour",
+          "labelPosition": "top",
+          "isClearColorAvailable": true
+        },
+        {
+          "type": "color-input",
+          "formKey": "focusColor",
+          "label": "Keyboard focus colour",
+          "labelPosition": "top",
+          "helperText": "Used for the visible focus outline when navigating by keyboard.",
+          "isClearColorAvailable": true
+        },
+        {
+          "type": "select-input",
+          "formKey": "cardsPerRow",
+          "label": "Cards per row",
+          "labelPosition": "top",
+          "helperText": "Choose the desktop layout. Card width, spacing and padding adapt automatically.",
+          "options": [
+            {
+              "label": "2 cards",
+              "value": "2"
+            },
+            {
+              "label": "3 cards",
+              "value": "3"
+            },
+            {
+              "label": "4 cards",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "toggle-input",
+          "formKey": "singleOpen",
+          "label": "Keep only one pocket open",
+          "labelPosition": "top",
+          "helperText": "When enabled, opening a pocket automatically closes the others."
+        }
+      ]
+    },
+    {
+      "type": "collection-manager",
+      "formKey": "items",
+      "itemSingularLabel": "Reveal item",
+      "itemPluralLabel": "Reveal items",
+      "itemTitleProperty": "title",
+      "itemEditorFormElements": [
+        {
+          "type": "text-input",
+          "formKey": "title",
+          "label": "Title",
+          "labelPosition": "top"
+        },
+        {
+          "type": "color-input",
+          "formKey": "tabColor",
+          "label": "Tab colour",
+          "labelPosition": "top",
+          "helperText": "Changes the colour of the tab above this item.",
+          "isClearColorAvailable": true
+        },
+        {
+          "type": "richtext-input",
+          "formKey": "body",
+          "label": "Reveal body",
+          "labelPosition": "top",
+          "inputMinHeight": "160px"
+        }
+      ]
+    }
+  ]
+}

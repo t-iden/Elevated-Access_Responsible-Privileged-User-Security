@@ -1,0 +1,1060 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+
+<title>Accordion</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" rel="stylesheet">
+<style>
+    body {
+        /* The course's Body family and Text color, with a sans serif stack already on the
+           device as the fallback (no webfont is loaded for text). */
+        font-family: var(--mighty-theme-body-font-family, system-ui, -apple-system, "Segoe UI", Roboto,
+            "Helvetica Neue", Arial, sans-serif);
+        color: var(--mighty-theme-text-color, CanvasText);
+        background: transparent;
+        /* Rise lesson pages smooth their text; an interactive is a separate document
+           and inherits neither of these, so the same face renders visibly heavier
+           next to a native paragraph block unless we declare them here. */
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    /* Colors presets build from the block's accent (the course accent unless the author picks one):
+       soft and pale versions mix it with white, dark and deep versions with black. A preset stores
+       var(--block-accent-*, hex); the hex is the Mighty magenta version. */
+    :root {
+        --block-accent: var(--accent, var(--mighty-theme-color, #CA00B2));
+        --block-accent-soft: color-mix(in oklab, var(--block-accent) 42%, white);
+        --block-accent-pale: color-mix(in oklab, var(--block-accent) 14%, white);
+        --block-accent-dark: color-mix(in oklab, var(--block-accent) 62%, black);
+        --block-accent-deep: color-mix(in oklab, var(--block-accent) 44%, black);
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    /* Text roles. The heading takes the course Subheading style (the Heading style is too large
+       for a block this compact). Card titles take the Body style, or Subheading in a single
+       column, where there's room for it. Panel text takes Body. Inline rich-text styles still win.
+       The fallbacks are the sizes these parts had before course styles existed. */
+    .heading {
+        margin: 0 0 20px;
+        font-family: var(--mighty-theme-subheading-font-family, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: var(--mighty-theme-subheading-font-size, 1em);
+        font-weight: var(--mighty-theme-subheading-font-weight, 400);
+        line-height: var(--mighty-theme-subheading-line-height, 1.5);
+        letter-spacing: var(--mighty-theme-subheading-letter-spacing, normal);
+        text-transform: var(--mighty-theme-subheading-text-transform, none);
+        color: var(--mighty-theme-subheading-color, currentColor);
+    }
+
+    .card-title {
+        font-family: var(--mighty-theme-body-font-family, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: var(--mighty-theme-body-font-size, 1.17em);
+        font-weight: var(--mighty-theme-body-font-weight, 400);
+        line-height: var(--mighty-theme-body-line-height, 1.5);
+        letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+        text-transform: var(--mighty-theme-body-text-transform, none);
+        color: var(--ink, var(--mighty-theme-body-color, var(--mighty-theme-text-color, #000000)));
+    }
+
+    .single-column .card-title {
+        font-family: var(--mighty-theme-subheading-font-family, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: var(--mighty-theme-subheading-font-size, 1.17em);
+        font-weight: var(--mighty-theme-subheading-font-weight, 400);
+        line-height: var(--mighty-theme-subheading-line-height, 1.5);
+        letter-spacing: var(--mighty-theme-subheading-letter-spacing, normal);
+        text-transform: var(--mighty-theme-subheading-text-transform, none);
+        color: var(--ink, var(--mighty-theme-subheading-color, var(--mighty-theme-text-color, #000000)));
+    }
+
+    .reveal-text {
+        font-family: var(--mighty-theme-body-font-family, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: var(--mighty-theme-body-font-size, 1em);
+        font-weight: var(--mighty-theme-body-font-weight, 400);
+        line-height: var(--mighty-theme-body-line-height, 1.5);
+        letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+        text-transform: var(--mighty-theme-body-text-transform, none);
+        color: var(--ink, var(--mighty-theme-body-color, var(--mighty-theme-text-color, #000000)));
+    }
+
+    /* Instructions: Body style, above the cards; hidden with no gap when cleared. */
+    .instructions {
+        margin: 0 0 16px;
+        font-family: var(--mighty-theme-body-font-family, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: var(--mighty-theme-body-font-size, 1em);
+        font-weight: var(--mighty-theme-body-font-weight, 400);
+        line-height: var(--mighty-theme-body-line-height, 1.5);
+        letter-spacing: var(--mighty-theme-body-letter-spacing, normal);
+        text-transform: var(--mighty-theme-body-text-transform, none);
+        color: var(--mighty-theme-body-color, var(--mighty-theme-text-color, CanvasText));
+    }
+
+    .instructions p {
+        margin: 0;
+    }
+
+    /* Keeps a single word from sitting alone on the last line of the heading, a title or panel text. */
+    .heading,
+    .card-title,
+    .reveal-text {
+        text-wrap: pretty;
+    }
+
+    :is(.heading, .card-title, .reveal-text, .instructions) :where(p, li) {
+        font-family: inherit;
+        font-size: inherit;
+        font-weight: inherit;
+        line-height: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        color: inherit;
+    }
+
+    /* No outer margin here: the lesson owns the block's outer box, so spacing lives
+       on the inner elements (the grid gap and the card padding). */
+    .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(var(--columns, 2), 1fr);
+        gap: 20px;
+        /* Cards size to themselves so an open card doesn't stretch its closed
+           neighbors. Closed cards in a row are kept even by equalizeClosedHeights(). */
+        align-items: start;
+    }
+
+    .card {
+        --card-padding: 24px;
+        background: var(--card-bg, #ffffff);
+        border-radius: var(--corner-radius, var(--mighty-theme-corner-radius-medium, 4px));
+        padding: var(--card-padding);
+        transition: background 0.3s ease, min-height var(--open-time) var(--open-ease);
+        border: var(--border-width, 1px) solid var(--border-color, transparent);
+        position: relative;
+        /* Card text follows the fill it sits on (set from script): an Accent swatch takes the
+           accent's contrast ink, any other course color lets the type style decide, a picked color
+           keeps black. Open and hovered cards show the selected fill, so they take its ink. */
+        --ink: var(--card-ink);
+    }
+
+    .card.selected,
+    .card:hover {
+        --ink: var(--selected-ink);
+    }
+
+    .card.selected {
+        background: var(--selected-bg, #f0fdfa);
+    }
+
+    /* Hover cue previews the selected-card tint, so cards read as clickable.
+       Excludes the open card, which already shows that tint. */
+    .card:hover:not(.selected) {
+        background: var(--selected-bg, #f0fdfa);
+    }
+
+    .card.visited .checkmark {
+        display: block;
+    }
+
+    /* When the checkmark feature is disabled, never show the indicator */
+    body.no-checkmark .card.visited .checkmark {
+        display: none;
+    }
+
+    .card-header {
+        display: flex;
+        /* The icon and checkmark are lined up with the title's letters by script (alignHeads),
+           measured from the text itself, so any text size or course font lines up. */
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 0;
+        position: relative;
+    }
+
+    /* The trigger is a real <button> laid over the card header rather than a wrapper
+       around it. That keeps both rich-text fields—the title and the reveal panel—
+       outside the button, so an author-added link is never a control inside a control.
+       It stretches out past the header into the card's padding so the whole card still
+       reads and behaves as one click target. */
+    .card-trigger {
+        position: absolute;
+        top: calc(-1 * var(--card-padding));
+        left: calc(-1 * var(--card-padding));
+        right: calc(-1 * var(--card-padding));
+        bottom: 0;
+        z-index: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    /* Closed, the trigger covers the bottom padding too, so the entire card is
+       clickable. Open, it stops at the header so the panel and its links stay free. */
+    .card:not(.selected) .card-header {
+        position: static;
+    }
+
+    .card:not(.selected) .card-trigger {
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+    }
+
+    /* Header contents sit above the trigger and let clicks fall through to it—except
+       on a link the author put in a title, and on text being edited in Studio. */
+    .card-header > .icon,
+    .card-header > .icon-upload,
+    .card-header > .card-title,
+    .card-header > .checkmark {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .card-title a {
+        pointer-events: auto;
+    }
+
+    .icon {
+        font-size: 36px;
+        flex-shrink: 0;
+        color: var(--icon-color, #0d9488);
+        font-family: "Material Symbols Outlined";
+        font-weight: normal;
+        font-style: normal;
+        line-height: 1;
+        letter-spacing: normal;
+        text-transform: none;
+        display: inline-block;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        font-variation-settings:
+            "FILL" 0,
+            "wght" 300,
+            "GRAD" 0,
+            "opsz" 24;
+    }
+
+    /* Uploaded icons (asset-input). Sized to match the 36px Material Symbol. */
+    .icon-upload {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        display: inline-block;
+        line-height: 1;
+    }
+
+    /* SVG uploads: recolored via CSS mask so the icon color control still applies. */
+    .icon-upload.icon-svg {
+        background-color: var(--icon-color, #0d9488);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+    }
+
+    /* Raster uploads (PNG/JPG): shown as-is, original colors. */
+    .icon-upload.icon-raster {
+        object-fit: contain;
+    }
+
+    .card-title {
+        flex-grow: 1;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .card-title p {
+        margin: 0;
+        padding: 0;
+    }
+
+    .checkmark {
+        display: none;
+        color: var(--checkmark-color, var(--accent, #0d9488));
+        font-size: 24px;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    /* Opening and closing: the panel unfolds from zero to its natural height on one smooth curve.
+       The divider and the space above it sit inside the fold, so they travel with the text instead
+       of snapping into place before it. */
+    :root {
+        --open-time: 0.34s;
+        --open-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    .reveal-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows var(--open-time) var(--open-ease);
+        position: relative;
+        z-index: 1;
+    }
+
+    .card.selected .reveal-content {
+        grid-template-rows: 1fr;
+    }
+
+    .reveal-inner {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* Once fully open, nothing is clipped, so the editing toolbar isn't cut off at the panel edge. */
+    .card.opened .reveal-inner {
+        overflow: visible;
+    }
+
+    .reveal-body {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--divider-color, var(--accent, #0d9488));
+    }
+
+    .reveal-text {
+        position: relative;
+    }
+
+    .reveal-text p {
+        margin: 0 0 0.75em 0;
+    }
+
+    .reveal-text p:last-child {
+        margin-bottom: 0;
+    }
+
+    .reveal-text ul,
+    .reveal-text ol {
+        margin: 0 0 0.75em 1.25em;
+        padding: 0;
+    }
+
+    .reveal-text li {
+        margin-bottom: 0.25em;
+    }
+
+    .reveal-text a {
+        color: var(--accent, #0d9488);
+        text-decoration: underline;
+    }
+
+    /* Mighty RTE bullet alignment fix: RTE wraps li content in span.mighty-type-style-*
+       with display:inline-block, which misaligns ::marker. Force inline so the marker
+       aligns to the first wrapped line. Scoped to .reveal-text only. */
+    .reveal-text li [class*="mighty-type-style"] {
+        display: inline !important;
+    }
+    .reveal-text li > p {
+        margin: 0;
+        display: inline;
+    }
+    .reveal-text li {
+        display: list-item !important;
+    }
+
+    /* Card titles intentionally do NOT get the inline-collapse fix used on
+       reveal-text list items. That fix exists to align list ::markers, which
+       titles don't have. Forcing the type-style span to display:inline strips
+       the RTE's line-height from wrapped title lines, so the span keeps its
+       natural inline-block rendering. Paragraph margins are zeroed by the
+       .card-title p rule earlier in this stylesheet. */
+
+    .cards-grid.column-order {
+        grid-auto-flow: column;
+    }
+
+    @media (max-width: 768px) {
+        .cards-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .cards-grid.column-order {
+            grid-auto-flow: row;
+            grid-template-rows: none;
+        }
+    }
+
+    /* Accessibility: show the focus ring for keyboard navigation only, so a
+       mouse click that opens a card doesn't leave a heavy ring behind. The ring is
+       drawn just inside the trigger's own edge, which lines up with the card edge on a
+       closed card—so no outer page padding is needed to keep it from being clipped. */
+    .card-trigger:focus-visible {
+        outline: 3px solid var(--accent, #0d9488);
+        outline-offset: -3px;
+        border-radius: var(--corner-radius, var(--mighty-theme-corner-radius-medium, 4px));
+    }
+    .card-trigger:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    /* Over editable text the pointer cursor reads as "click to open" when the author is
+       actually about to type. Show a caret instead. */
+    .card [contenteditable="true"] {
+        cursor: text;
+        pointer-events: auto;
+    }
+
+    /* Reduced motion: drop the panel and hover animations. The script also skips the
+       animated open/close path and the smooth scroll when this is set. */
+    @media (prefers-reduced-motion: reduce) {
+        .card,
+        .reveal-content {
+            transition: none;
+        }
+    }
+
+</style>
+
+<div class="container">
+    <h2 class="heading" id="heading" data-form-key="heading" style="display:none;"></h2>
+    <div class="instructions" id="instructions" data-form-key="instructions" hidden=""></div>
+    <div class="cards-grid" id="cardsContainer"></div>
+</div>
+
+<script>
+    (function () {
+        var sdk = window.mightyInteractiveSdk;
+
+        var defaultCards = [
+            {
+                "title": "<p><strong>Situation</strong></p>",
+                "icon": "counter_1",
+                "text": "<p>Start with when and where it happened, so the other person can picture the exact moment you mean.</p>",
+                "iconUpload": null
+            },
+            {
+                "title": "<p><strong>Behavior</strong></p>",
+                "icon": "counter_2",
+                "text": "<p>Describe what they said or did, in words a camera could record. Leave out guesses about intent.</p>",
+                "iconUpload": null
+            },
+            {
+                "title": "<p><strong>Impact</strong></p>",
+                "icon": "counter_3",
+                "text": "<p>Explain what happened as a result, for you, the team or the customer, and why it matters.</p>",
+                "iconUpload": null
+            },
+            {
+                "title": "<p><strong>Next step</strong></p>",
+                "icon": "counter_4",
+                "text": "<p>Agree on what to keep doing or change, and plan a time to check in on how it’s going.</p>",
+                "iconUpload": null
+            }
+        ];
+
+        var defaultState = {
+            "heading": "",
+            "visitedLabel": "Visited",
+            "accentColor": "var(--mighty-theme-color, #CA00B2)",
+            "iconColor": null,
+            "cardBgColor": "var(--block-accent-pale, #FBE3F5)",
+            "selectedBgColor": null,
+            "borderColor": "var(--mighty-theme-border-color, var(--block-accent-pale, #FBE3F5))",
+            "borderWidth": 0,
+            "checkmarkColor": null,
+            "dividerColor": null,
+            "columns": 1,
+            "cornerRadius": null,
+            "cardOrder": "row",
+            "iconAlign": "center",
+            "showCheckmark": false,
+            "requireCompletion": true,
+            "allowMultiple": true,
+            "instructions": "<p><em>Select each step to learn what it involves.</em></p>",
+            "cards": defaultCards
+        };
+
+        // The original settings, for blocks already placed in courses (see onSdkReady).
+        var placedDefaults = {
+            heading: "",
+            instructions: "",
+            visitedLabel: "Visited",
+            accentColor: "var(--mighty-theme-color, #0d9488)",
+            iconColor: null,
+            cardBgColor: null,
+            selectedBgColor: null,
+            borderColor: "var(--mighty-theme-border-color, #ECF6F5)",
+            borderWidth: 2,
+            checkmarkColor: null,
+            dividerColor: null,
+            columns: 2,
+            cornerRadius: 0,
+            cardOrder: "row",
+            iconAlign: "center",
+            showCheckmark: true,
+            requireCompletion: true,
+            allowMultiple: false,
+            cards: []
+        };
+
+        // Text color for a fill: an Accent swatch takes the accent's contrast ink, another course
+        // color lets the type style decide, a color built from the accent gets dark or white text
+        // from its own lightness, and a picked color keeps the black it always had.
+        function isAccentRef(v) { return /^var\(--mighty-(theme-color|color-style-accent)\b/.test(v || ""); }
+        function isCourseRef(v) { return /^var\(--mighty-/.test(v || ""); }
+        function inkFor(fill) {
+            if (isAccentRef(fill)) return "var(--mighty-theme-accent-contrast-color, #000000)";
+            if (isCourseRef(fill)) return "";
+            if (/^var\(--block-accent/.test(fill)) return "lch(from " + fill + " clamp(13, calc((53 - l) * 100), 100) 0 0)";
+            return "#000000";
+        }
+
+        var visitedLabel = "Visited";
+        var alignToFirstLine = false;
+        var selectedCards = new Set();
+        var currentlySelected = null;
+        var totalCards = 0;
+        var allowMultiple = false;
+
+        // Honor the learner's system-level "reduce motion" setting: no height animation,
+        // no smooth scroll. Read live rather than once at load, so a change mid-session
+        // takes effect on the next card.
+        var motionQuery = window.matchMedia
+            ? window.matchMedia("(prefers-reduced-motion: reduce)")
+            : null;
+        function reduceMotion() {
+            return !!(motionQuery && motionQuery.matches);
+        }
+
+        // Mighty ignores repeat completion calls, so no local "already done" flag.
+        function markComplete() {
+            if (sdk && typeof sdk.markAsComplete === "function") {
+                try { sdk.markAsComplete(); } catch (e) { /* no-op */ }
+            }
+        }
+
+        function checkCompletion() {
+            if (totalCards === 0) return;
+            if (selectedCards.size < totalCards) return;
+            markComplete();
+        }
+
+        function escapeHtml(str) {
+            if (str == null) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // Studio only: the platform makes bound text editable in the editor. A click or
+        // keystroke inside that text is the author typing, not a learner opening a card,
+        // so the card's own handlers step aside. Nothing is editable in a published
+        // course, so this never fires for learners.
+        function isEditingTarget(e) {
+            var t = e.target;
+            if (!t || t.nodeType !== 1) return false;
+            return !!(t.isContentEditable || t.closest('[contenteditable="true"]'));
+        }
+
+        function createCard(behavior, index) {
+            var card = document.createElement("div");
+            card.className = "card";
+            card.setAttribute("data-index", index);
+
+            // Title is now a rich text field — render HTML directly.
+            var titleHtml = behavior.title || "";
+            // Normalize the icon name so authors can be forgiving in how they type it.
+            // Material Symbols ligatures are all-lowercase words joined by underscores
+            // (e.g. trending_up). Lowercase the input and turn any spaces or hyphens into
+            // underscores, so "Trending Up", "trending-up", and "trending up" all resolve
+            // to "trending_up". Collapse repeats and trim stray underscores at the ends.
+            var rawIcon = (behavior.icon || "")
+                .trim()
+                .toLowerCase()
+                .replace(/[\s-]+/g, "_")
+                .replace(/_+/g, "_")
+                .replace(/^_+|_+$/g, "");
+            var icon = escapeHtml(rawIcon);
+            // Rich text fields return HTML from the editor — render directly.
+            var textHtml = behavior.text || "";
+
+            // Resolve the icon. An uploaded icon (asset-input) wins over the Material
+            // Symbol name. SVG uploads render via CSS mask so the icon color control
+            // still applies; raster uploads (PNG/JPG) render in their original colors.
+            var iconHtml;
+            var upload = behavior.iconUpload;
+            if (upload && upload.url) {
+                var uploadUrl = upload.url;
+                var uploadName = upload.filename || "";
+                var isSvg = /^data:image\/svg\+xml/i.test(uploadUrl) || /\.svg$/i.test(uploadName);
+                if (isSvg) {
+                    iconHtml =
+                        '<span class="icon-upload icon-svg" aria-hidden="true" ' +
+                        'style="-webkit-mask-image:url(\'' + uploadUrl + '\');mask-image:url(\'' + uploadUrl + '\')"></span>';
+                } else {
+                    iconHtml =
+                        '<img class="icon-upload icon-raster" aria-hidden="true" alt="" src="' + uploadUrl + '">';
+                }
+            } else if (rawIcon) {
+                iconHtml = '<span class="icon material-symbols-outlined" aria-hidden="true">' + icon + '</span>';
+            } else {
+                // No icon chosen: render nothing, so no empty slot or gap pushes the title over.
+                iconHtml = "";
+            }
+
+            var titleId = "mac-title-" + index;
+            var panelId = "mac-panel-" + index;
+
+            // The trigger is its own <button>, a sibling of the title and the reveal
+            // panel rather than a wrapper around them. Both of those are rich text an
+            // author can put a link in, and a link inside a button is a control inside a
+            // control—keyboard and screen-reader users both lose their way in it. The
+            // button borrows the title for its accessible name via aria-labelledby, so
+            // it still announces as the card it opens.
+            //
+            // The title deliberately carries no data-form-key: it sits on top of the
+            // trigger, so making it editable in place would mean a click there types
+            // instead of opening the card. Titles are edited in the editing panel.
+            // The reveal text keeps its inline editing—it's below the trigger, not
+            // over it.
+            card.innerHTML =
+                '<div class="card-header">' +
+                    '<button type="button" class="card-trigger" data-index="' + index + '"' +
+                        ' aria-expanded="false" aria-controls="' + panelId + '"' +
+                        ' aria-labelledby="' + titleId + '"></button>' +
+                    iconHtml +
+                    '<h3 class="card-title" id="' + titleId + '">' + titleHtml + '</h3>' +
+                    '<span class="checkmark" role="img" aria-label="Visited">&#10003;</span>' +
+                '</div>' +
+                '<div class="reveal-content" id="' + panelId + '" inert>' +
+                    '<div class="reveal-inner"><div class="reveal-body">' +
+                        '<div class="reveal-text" data-form-key="cards.' + index + '.text">' + textHtml + '</div>' +
+                    '</div></div>' +
+                '</div>';
+
+            // Screen readers hear the author's word for a visited card.
+            card.querySelector(".checkmark").setAttribute("aria-label", visitedLabel);
+            var trigger = card.querySelector(".card-trigger");
+
+            // Enter and Space come free with a real button, so only the click and the
+            // arrow-key navigation need wiring.
+            trigger.addEventListener("click", function (e) {
+                if (isEditingTarget(e)) return;
+                toggleCard(index);
+            });
+            trigger.addEventListener("keydown", function (e) {
+                if (isEditingTarget(e)) return;
+                handleKeyDown(e, index);
+            });
+
+            return card;
+        }
+
+        // A closed panel is clipped to zero height but its content is still on the page,
+        // so links inside it would be tabbable and readable while invisible. "inert"
+        // takes the panel out of the tab order and the accessibility tree until it opens.
+        function setPanelInert(reveal, isInert) {
+            if (!reveal) return;
+            if (isInert) {
+                reveal.setAttribute("inert", "");
+            } else {
+                reveal.removeAttribute("inert");
+            }
+        }
+
+        // Opening and closing are driven by the "selected" class in CSS; script only makes the panel
+        // reachable (or not) for keyboard and screen readers, and marks when it has finished opening.
+        function expandReveal(card) {
+            setPanelInert(card.querySelector(".reveal-content"), false);
+            if (reduceMotion()) card.classList.add("opened");
+        }
+
+        function collapseReveal(card) {
+            setPanelInert(card.querySelector(".reveal-content"), true);
+            card.classList.remove("opened");
+        }
+
+        // aria-expanded lives on the trigger button now, not on the card wrapper.
+        function setExpanded(card, isOpen) {
+            var trigger = card.querySelector(".card-trigger");
+            if (trigger) trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        }
+
+        function toggleCard(index) {
+            var cards = document.querySelectorAll(".card");
+            var clickedCard = cards[index];
+            if (!clickedCard) return;
+
+            // Re-clicking an open card closes it (same in both modes). Check the card's
+            // own open state rather than currentlySelected, since in multi-open mode the
+            // card being closed may not be the most recently opened one.
+            if (clickedCard.classList.contains("selected")) {
+                collapseReveal(clickedCard);
+                clickedCard.classList.remove("selected");
+                setExpanded(clickedCard, false);
+                if (currentlySelected === index) currentlySelected = null;
+                scheduleEqualize();
+                return;
+            }
+
+            // Single-open mode closes whatever is open before opening the clicked card.
+            // Multi-open mode skips this so other cards stay expanded.
+            if (!allowMultiple && currentlySelected !== null) {
+                var previousCard = cards[currentlySelected];
+                if (previousCard) {
+                    collapseReveal(previousCard);
+                    previousCard.classList.remove("selected");
+                    setExpanded(previousCard, false);
+                }
+            }
+
+            clickedCard.classList.add("visited");
+            clickedCard.classList.add("selected");
+            setExpanded(clickedCard, true);
+            expandReveal(clickedCard);
+            selectedCards.add(index);
+            currentlySelected = index;
+            checkCompletion();
+            scheduleEqualize();
+
+            // Once the panel has finished unfolding, stop clipping it, then bring the card fully into
+            // view if it now runs past the edge. Scrolling after the motion keeps the two from fighting.
+            var reveal = clickedCard.querySelector(".reveal-content");
+            var settle = function () {
+                if (!clickedCard.classList.contains("selected")) return;
+                clickedCard.classList.add("opened");
+                clickedCard.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+            };
+            if (reduceMotion() || !reveal) {
+                settle();
+            } else {
+                var onEnd = function (e) {
+                    if (e.target !== reveal || e.propertyName !== "grid-template-rows") return;
+                    reveal.removeEventListener("transitionend", onEnd);
+                    settle();
+                };
+                reveal.addEventListener("transitionend", onEnd);
+            }
+        }
+
+        function handleKeyDown(e, index) {
+            // Arrow keys move focus between the triggers themselves, so Tab still
+            // reaches an open panel's links in reading order.
+            var cards = document.querySelectorAll(".card-trigger");
+            var newIndex;
+
+            switch (e.key) {
+                case "ArrowRight":
+                case "ArrowDown":
+                    e.preventDefault();
+                    newIndex = (index + 1) % cards.length;
+                    cards[newIndex].focus();
+                    break;
+                case "ArrowLeft":
+                case "ArrowUp":
+                    e.preventDefault();
+                    newIndex = (index - 1 + cards.length) % cards.length;
+                    cards[newIndex].focus();
+                    break;
+                case "Home":
+                    e.preventDefault();
+                    cards[0].focus();
+                    break;
+                case "End":
+                    e.preventDefault();
+                    cards[cards.length - 1].focus();
+                    break;
+            }
+        }
+
+        function applyTheme(state) {
+            var accent = state.accentColor || "var(--mighty-theme-color, #0d9488)";
+            var columns = state.columns;
+            if (columns !== 1 && columns !== 2 && columns !== 3) columns = 2;
+
+            // Advanced colors: each element follows its default (accent-based, except the
+            // card background, which defaults to white) until the author sets a color. A set
+            // value wins and sticks even when the accent changes; clearing the field (null)
+            // drops back to the default. Gating on value presence rather than a separate
+            // toggle is what makes clear-to-revert work, now that an emptied field returns null.
+            function override(value, fallback) {
+                return value ? value : fallback;
+            }
+
+            var iconColor = override(state.iconColor, accent);
+            var cardBg = override(state.cardBgColor, "#ffffff");
+            // An empty selected fill is an 8% accent tint over the card's base: white, or the
+            // course's Subtle neutral when the card sits on another course color.
+            var tintBase = isCourseRef(cardBg) && !isAccentRef(cardBg)
+                ? "var(--mighty-theme-neutral-subtle-color, #ffffff)"
+                : "#ffffff";
+            var selectedBg = override(state.selectedBgColor, "color-mix(in srgb, " + accent + " 8%, " + tintBase + ")");
+            var cardInk = inkFor(cardBg);
+            var selectedInk = state.selectedBgColor ? inkFor(state.selectedBgColor) : (tintBase === "#ffffff" ? "#000000" : "");
+            var checkmarkColor = override(state.checkmarkColor, accent);
+            var dividerColor = override(state.dividerColor, accent);
+            // Border lives in its own panel, not gated by advanced colors. The border
+            // is transparent until the author picks a border color, so nothing is drawn
+            // in any state by default; a chosen color applies across all states.
+            var borderColor = state.borderColor || null;
+            var borderWidth = state.borderWidth;
+            if (borderWidth == null || isNaN(Number(borderWidth))) borderWidth = 1;
+
+            var root = document.documentElement.style;
+            root.setProperty("--accent", accent);
+            root.setProperty("--icon-color", iconColor);
+            root.setProperty("--card-bg", cardBg);
+            root.setProperty("--selected-bg", selectedBg);
+            if (cardInk) root.setProperty("--card-ink", cardInk); else root.removeProperty("--card-ink");
+            if (selectedInk) root.setProperty("--selected-ink", selectedInk); else root.removeProperty("--selected-ink");
+            root.setProperty("--checkmark-color", checkmarkColor);
+            root.setProperty("--divider-color", dividerColor);
+            root.setProperty("--columns", String(columns));
+            // Top lines the icon up with the title's first line; Center lines it up with the whole title.
+            alignToFirstLine = state.iconAlign === "top";
+            root.setProperty("--border-width", Number(borderWidth) + "px");
+            if (borderColor) {
+                root.setProperty("--border-color", borderColor);
+            } else {
+                root.removeProperty("--border-color");
+            }
+            // A saved slider value wins; blank follows the course's Medium corner radius (4px without one).
+            if (typeof state.cornerRadius === "number") {
+                root.setProperty("--corner-radius", state.cornerRadius + "px");
+            } else {
+                root.removeProperty("--corner-radius");
+            }
+
+
+            if (state.showCheckmark === false) {
+                document.body.classList.add("no-checkmark");
+            } else {
+                document.body.classList.remove("no-checkmark");
+            }
+
+            // Card order: column-flow mode
+            var grid = document.getElementById("cardsContainer");
+            // One column has room for larger titles, so they take the Subheading style there.
+            document.body.classList.toggle("single-column", columns === 1);
+            if (grid) {
+                if (state.cardOrder === "column") {
+                    grid.classList.add("column-order");
+                } else {
+                    grid.classList.remove("column-order");
+                }
+            }
+        }
+
+        function renderInstructions(value) {
+            var el = document.getElementById("instructions");
+            if (!el) return;
+            var html = typeof value === "string" ? value : "";
+            el.innerHTML = html;
+            el.hidden = !html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim();
+        }
+
+        function renderHeading(heading) {
+            var el = document.getElementById("heading");
+            if (!el) return;
+            // Rich text returns HTML; treat empty editor output as blank.
+            var html = (heading || "").trim();
+            var textOnly = html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim();
+            if (textOnly) {
+                el.innerHTML = html;
+                el.style.display = "";
+            } else {
+                el.innerHTML = "";
+                el.style.display = "none";
+            }
+        }
+
+        function applyColumnRows(state) {
+            var grid = document.getElementById("cardsContainer");
+            if (!grid) return;
+            if (state.cardOrder === "column") {
+                var cols = state.columns;
+                if (cols !== 1 && cols !== 2 && cols !== 3) cols = 2;
+                var count = grid.children.length || 1;
+                var rows = Math.ceil(count / cols);
+                grid.style.setProperty("grid-template-rows", "repeat(" + rows + ", auto)");
+            } else {
+                grid.style.removeProperty("grid-template-rows");
+            }
+        }
+
+        // Within each row, closed cards match the tallest closed card and open cards
+        // match the tallest open card, so neither group stretches the other. Heights are
+        // computed from the content's full size rather than read off the page, so the
+        // result is right even while a panel is still animating open.
+        var equalizeFrame = null;
+        function scheduleEqualize() {
+            if (equalizeFrame) return;
+            equalizeFrame = requestAnimationFrame(function () {
+                equalizeFrame = null;
+                alignHeads();
+                equalizeClosedHeights();
+            });
+        }
+
+        // Centers the icon and checkmark on the title's letters: on the first line for Top, on the
+        // whole title for Center. It measures where the text actually sits, because a title set
+        // smaller or larger than the card's default size sits low or high inside its line, and
+        // centering on the line would leave the icon off center.
+        function alignHeads() {
+            Array.prototype.forEach.call(document.querySelectorAll(".card-header"), function (header) {
+                var title = header.querySelector(".card-title");
+                if (!title) return;
+                var marks = Array.prototype.filter.call(header.children, function (el) {
+                    return el !== title && !el.classList.contains("card-trigger");
+                });
+                var rects = [];
+                var walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+                var range = document.createRange();
+                while (walk.nextNode()) {
+                    if (!walk.currentNode.nodeValue.trim()) continue;
+                    range.selectNodeContents(walk.currentNode);
+                    Array.prototype.forEach.call(range.getClientRects(), function (r) {
+                        if (r.width && r.height) rects.push(r);
+                    });
+                }
+                if (!rects.length) {
+                    title.style.paddingTop = "";
+                    marks.forEach(function (m) { m.style.marginTop = ""; });
+                    return;
+                }
+                var first = rects.reduce(function (a, r) { return r.top < a.top ? r : a; });
+                var lines = alignToFirstLine
+                    ? rects.filter(function (r) { return r.top < first.bottom - 1; })
+                    : rects;
+                var top = Math.min.apply(null, lines.map(function (r) { return r.top; }));
+                var bottom = Math.max.apply(null, lines.map(function (r) { return r.bottom; }));
+                var titleTop = title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).paddingTop);
+                var mid = (top + bottom) / 2 - titleTop;
+                // A hidden checkmark has no height yet; it's one line tall at its font size.
+                var lifts = marks.map(function (m) {
+                    var h = m.offsetHeight || parseFloat(getComputedStyle(m).fontSize) || 0;
+                    return mid - h / 2;
+                });
+                // Text smaller than the icon drops down so its middle meets the icon's middle.
+                var pad = Math.max(0, -Math.min.apply(null, lifts));
+                title.style.paddingTop = pad ? pad + "px" : "";
+                marks.forEach(function (m, i) { m.style.marginTop = (pad + lifts[i]) + "px"; });
+            });
+        }
+
+        function equalizeClosedHeights() {
+            var cards = document.querySelectorAll(".card");
+            var rows = {};
+            Array.prototype.forEach.call(cards, function (card) {
+                var header = card.querySelector(".card-header");
+                if (!header) return;
+                var cs = getComputedStyle(card);
+                var h = header.offsetHeight +
+                    parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) +
+                    parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+                var open = card.classList.contains("selected");
+                if (open) {
+                    var inner = card.querySelector(".reveal-inner");
+                    if (inner) h += inner.scrollHeight;
+                }
+                var key = Math.round(card.offsetTop);
+                (rows[key] = rows[key] || []).push({ card: card, h: h, open: open });
+            });
+            Object.keys(rows).forEach(function (key) {
+                var maxClosed = 0;
+                var maxOpen = 0;
+                rows[key].forEach(function (r) {
+                    if (r.open) { if (r.h > maxOpen) maxOpen = r.h; }
+                    else if (r.h > maxClosed) maxClosed = r.h;
+                });
+                rows[key].forEach(function (r) {
+                    r.card.style.minHeight = Math.ceil(r.open ? maxOpen : maxClosed) + "px";
+                });
+            });
+        }
+
+        // Re-measure whenever a header or the grid width changes (fonts loading, icon
+        // font arriving, column changes, block resized). Headers don't depend on the
+        // card's min-height, so this can't feed back on itself.
+        var sizeObserver = window.ResizeObserver ? new ResizeObserver(scheduleEqualize) : null;
+        window.addEventListener("resize", scheduleEqualize);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(scheduleEqualize);
+        }
+
+        function renderCards(cards) {
+            var container = document.getElementById("cardsContainer");
+            if (!container) return;
+            if (sizeObserver) sizeObserver.disconnect();
+            container.innerHTML = "";
+            selectedCards = new Set();
+            currentlySelected = null;
+            var list = cards || [];
+            totalCards = list.length;
+            list.forEach(function (behavior, index) {
+                container.appendChild(createCard(behavior, index));
+            });
+            if (sizeObserver) {
+                sizeObserver.observe(container);
+                Array.prototype.forEach.call(container.querySelectorAll(".card-header, .reveal-text"), function (el) {
+                    sizeObserver.observe(el);
+                });
+            }
+        }
+
+        function init(state) {
+            // Blocks saved before this setting was renamed may still carry completeImmediately.
+            var completeOnLoad = state.requireCompletion === false || state.completeImmediately === true;
+            allowMultiple = state.allowMultiple === true;
+            visitedLabel = (typeof state.visitedLabel === "string" && state.visitedLabel.trim()) || "Visited";
+            applyTheme(state);
+            renderHeading(state.heading);
+            renderInstructions(state.instructions);
+            renderCards(state.cards && state.cards.length ? state.cards : defaultCards);
+            applyColumnRows(state);
+            scheduleEqualize();
+            if (completeOnLoad) {
+                markComplete();
+            }
+        }
+
+        if (sdk && typeof sdk.onSdkReady === "function") {
+            sdk.onSdkReady(function () {
+                // A block already saved in a course fills any setting it doesn't have from the
+                // block's original settings, not from the current preset defaults, so it keeps
+                // looking and behaving the way it did. That also leaves Instructions empty on
+                // placements that never had them (their authors may have written their own).
+                sdk.state.getState({}).then(function (saved) {
+                    var placed = !!saved && Array.isArray(saved.cards);
+                    return sdk.state.getState(placed ? placedDefaults : defaultState);
+                }).then(function (state) {
+                    init(state || defaultState);
+                }).catch(function () {
+                    init(defaultState);
+                });
+            });
+        } else {
+            // Fallback if SDK is not available (e.g. standalone preview)
+            init(defaultState);
+        }
+    })();
+</script>
+
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>

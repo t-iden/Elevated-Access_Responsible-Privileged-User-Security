@@ -1,0 +1,14 @@
+/** Interactive iframe: theme fonts */
+:root {
+  --mighty-theme-body-font-family: "Open Sans";
+  --mighty-theme-heading-font-family: "Open Sans";
+  --mighty-theme-subheading-font-family: "Open Sans";
+}
+/** Interactive iframe: match course body typeface */
+body { font-family: var(--mighty-theme-body-font-family, "Open Sans"); }
+/** Interactive iframe: rich text list markers */
+:is(ul, ol)[style*='--mighty-marker-color'] li::marker { color: var(--mighty-marker-color); }
+:is(ul, ol)[style*='--mighty-marker-size'] li::marker { font-size: var(--mighty-marker-size); }
+:is(ul, ol)[style*='--marker-color'] li::marker { color: var(--marker-color); }
+:is(ul, ol)[style*='--marker-size'] li::marker { font-size: var(--marker-size); }
+:is(ul, ol)[style*='--mighty-list-gap'] > li + li { margin-block-start: var(--mighty-list-gap); }

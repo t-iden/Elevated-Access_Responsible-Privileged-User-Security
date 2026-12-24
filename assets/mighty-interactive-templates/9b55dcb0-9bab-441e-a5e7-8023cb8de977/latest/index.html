@@ -1,0 +1,1051 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <style id="mighty-reset-css">/* Basic reset - lowest priority */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; font-family: sans-serif; line-height: 1.5; }</style><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Flip Cards</title>
+  <style>
+    /* Stop the 3D flip animation creating a scrollbar in the frame */
+    html { overflow: hidden; }
+
+    body {
+      font-family: var(--mighty-theme-body-font-family, system-ui, sans-serif);
+      background: transparent;
+      margin: 0;
+      /* Room for the flip to swing out. Bleed (granted by the host) sits outside the
+         block so it adds no visible gap; any shortfall becomes real padding. */
+      padding: calc(24px + var(--mighty-bleed-top, 0px)) 0 max(32px, var(--mighty-bleed-bottom, 0px));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .deck {
+      display: grid;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .card-wrap {
+      /* Scaled to card width in JS so large cards don't swing out too far */
+      perspective: var(--card-perspective, 1600px);
+      width: 100%;
+      position: relative;
+    }
+
+    /* Voice note controls: play/pause plus optional transcript toggle */
+    .voice-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .voice-controls[hidden] { display: none; }
+
+    .transcript-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.92);
+      color: #1a1a1a;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .transcript-btn:focus-visible { outline: 3px solid #005fcc; outline-offset: 2px; }
+    .transcript-btn[aria-expanded="true"] { background: #1a1a1a; color: #ffffff; }
+
+    .transcript-panel {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: #ffffff;
+      padding: 58px 16px 44px;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #1a1a1a;
+      box-shadow: inset 0 0 0 2px #e8e8e8;
+    }
+    .transcript-panel[hidden] { display: none; }
+    .transcript-panel:focus-visible { outline: 3px solid #005fcc; outline-offset: -3px; }
+    .transcript-panel p { margin: 0 0 8px; }
+    .transcript-panel a { color: #005fcc; font-weight: 600; }
+
+    .voice-btn {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .voice-btn:hover { transform: scale(1.06); }
+    .voice-btn:focus-visible { outline: 3px solid #005fcc; outline-offset: 2px; }
+    .voice-btn.playing { box-shadow: 0 0 0 3px rgba(0,95,204,0.35), 0 2px 6px rgba(0,0,0,0.18); }
+
+    .flip-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 28px;
+      padding: 4px 10px;
+      border: var(--flip-border, none);
+      border-radius: 999px;
+      background: var(--flip-bg, rgba(255,255,255,0.92));
+      color: var(--flip-fg, #1a1a1a);
+      box-shadow: var(--flip-shadow, 0 1px 4px rgba(0,0,0,0.18));
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    .flip-btn:hover { background: var(--flip-bg-hover, #ffffff); filter: var(--flip-hover-filter, none); }
+    .flip-btn:focus-visible { outline: 3px solid #005fcc; outline-offset: 2px; }
+    .flip-btn svg { flex-shrink: 0; }
+    /* On a coloured stat front an accent-coloured button would vanish, so use a light pill there */
+    .card-wrap.is-stat:not(.is-flipped) .flip-btn {
+      background: rgba(255,255,255,0.95);
+      color: #1a1a1a;
+      border: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      filter: none;
+    }
+    /* Hidden flip button: invisible to mouse users, reappears on keyboard focus */
+    .flip-btn.is-minimal:not(:focus-visible) {
+      width: 1px;
+      height: 1px;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      box-shadow: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      border-radius: 16px;
+      text-align: left;
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f4f4f4;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border: 2px solid #e8e8e8;
+    }
+
+    .face-image-title .face-img-area {
+      width: 100%;
+      flex: 1;
+      overflow: hidden;
+    }
+    .face-image-title .face-img-area img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .face-image-title .face-title-area {
+      width: 100%;
+      padding: 12px 14px 40px;
+      text-align: center;
+    }
+
+    .face-text {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px 20px 44px;
+      text-align: center;
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .face-text::-webkit-scrollbar { display: none; }
+    .face-text-inner {
+      margin: auto 0;
+      width: 100%;
+    }
+
+    .card-back .face-text,
+    .card-back .face-image-title {
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .card-back .face-text::-webkit-scrollbar,
+    .card-back .face-image-title::-webkit-scrollbar { display: none; }
+
+    .text-title {
+      font-family: var(--mighty-theme-heading-font-family, var(--mighty-theme-body-font-family, system-ui, sans-serif));
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0 0 8px;
+      line-height: 1.3;
+    }
+    .text-body {
+      font-size: 14px;
+      color: #444;
+      margin: 0;
+      line-height: 1.6;
+    }
+    .text-body p { margin: 0 0 6px; }
+    .text-body p:last-child { margin-bottom: 0; }
+    .text-body ul, .text-body ol { margin: 4px 0; padding-left: 20px; text-align: left; }
+    .text-body strong { font-weight: 700; }
+    .text-body em { font-style: italic; }
+    .text-title p { margin: 0; }
+    .text-title strong { font-weight: 700; }
+    .text-title em { font-style: italic; }
+
+    /* Stat front: a big number with its label, on a solid colour */
+    .card-face { container-type: inline-size; }
+    .face-stat {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 18px 16px 40px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--mighty-theme-heading-font-family, var(--mighty-theme-body-font-family, system-ui, sans-serif));
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .stat-label {
+      font-family: var(--mighty-theme-heading-font-family, var(--mighty-theme-body-font-family, system-ui, sans-serif));
+      font-size: clamp(14px, 7.5cqw, 26px);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-top: 0.35em;
+    }
+    .stat-sub { font-size: clamp(12px, 5cqw, 16px); line-height: 1.4; opacity: 0.85; margin-top: 0.4em; }
+    .stat-label p, .stat-sub p { margin: 0; }
+
+    /* Back of a stat card: a heading that names the card, then left-aligned text */
+    .face-text.back-stat {
+      align-items: stretch;
+      text-align: left;
+      padding: 22px 22px 46px;
+    }
+    .back-stat .face-text-inner { margin: 0; }
+    .back-stat .text-title { font-size: clamp(16px, 6.5cqw, 22px); margin-bottom: 10px; }
+    .back-stat .text-body ul, .back-stat .text-body ol { padding-left: 18px; }
+
+    .img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #eaeaea;
+    }
+    .img-placeholder svg { opacity: 0.35; }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 4px;
+      background: #e8e8e8;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #005fcc;
+      border-radius: 2px;
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+    .progress-label {
+      font-size: 12px;
+      color: #888;
+      white-space: nowrap;
+    }
+  </style>
+<script id="mighty-interactive-sdk" src="../../../../mighty/sdk/v1/mighty-interactive-sdk.min.js"></script></head>
+<body>
+
+<div class="progress-wrap" id="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <span class="progress-label" id="progress-label">0 / 0</span>
+</div>
+<div class="deck" id="deck"></div>
+<div class="sr-only" id="flip-status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+const sdk = window.mightyInteractiveSdk;
+
+sdk.onSdkReady(async () => {
+  const config = await sdk.state.getState({
+    requireAllFlipped: true,
+    showProgress: true,
+    progressColour: '#005fcc',
+    flipMode: 'free',
+    designPreset: 'custom',
+    showFlipButton: true,
+    flipLabel: 'Flip',
+    columns: 4,
+    mobileColumns: 2,
+    aspectRatio: '1:1',
+    customRatioW: 1,
+    customRatioH: 1,
+    maxCardWidth: 0,
+    borderRadius: 16,
+    frontBgColour: '#f4f4f4',
+    backBgColour: '#ffffff',
+    titleColour: '#1a1a1a',
+    bodyColour: '#444444',
+    titleFontSize: 15,
+    bodyFontSize: 14,
+    cards: [
+      { frontType: 'image-title', frontTitle: 'Card title 1', frontImageUrl: '', backType: 'text', backTitle: 'Back title 1', backBody: 'Replace this with your description or key information for card 1.' },
+      { frontType: 'image-title', frontTitle: 'Card title 2', frontImageUrl: '', backType: 'text', backTitle: 'Back title 2', backBody: 'Replace this with your description or key information for card 2.' },
+      { frontType: 'image-title', frontTitle: 'Card title 3', frontImageUrl: '', backType: 'text', backTitle: 'Back title 3', backBody: 'Replace this with your description or key information for card 3.' },
+      { frontType: 'image-title', frontTitle: 'Card title 4', frontImageUrl: '', backType: 'text', backTitle: 'Back title 4', backBody: 'Replace this with your description or key information for card 4.' }
+    ]
+  });
+
+  sdk.registerTracking({
+    completion: {
+      description: config.requireAllFlipped !== false
+        ? 'Completes once the learner has flipped every card'
+        : 'Autocompletes on load'
+    }
+  });
+
+  const requireAllFlipped = config.requireAllFlipped !== false;
+  const showProgress      = config.showProgress !== false;
+  const progressColour    = config.progressColour || '#005fcc';
+  const singleOpen        = config.flipMode === 'single';
+  const showFlipButton    = config.showFlipButton !== false;
+  const flipLabel         = toPlainText(config.flipLabel || '') || 'Flip';
+  const cols              = config.columns       || 4;
+  const mobileCols        = config.mobileColumns || 2;
+  const maxW              = config.maxCardWidth  || 0;
+
+  // Design preset: a full look in one choice. 'custom' (or unset, for older blocks)
+  // uses the Colours panel and corner roundness exactly as before.
+  const designMaker = DESIGNS[config.designPreset] || null;
+  const accent      = designMaker ? (validHex(config.designAccent) || designMaker.accent) : null;
+  const design      = designMaker ? designMaker.make(accent) : null;
+
+  const radius            = design ? design.radius   : (config.borderRadius != null ? config.borderRadius : 16);
+  const frontBg           = design ? design.frontBg  : (config.frontBgColour || '#f4f4f4');
+  const backBg            = design ? design.backBg   : (config.backBgColour  || '#ffffff');
+  const titleColour       = design ? design.bTitle   : (config.titleColour   || '#1a1a1a');
+  const bodyColour        = design ? design.bBody    : (config.bodyColour    || '#444444');
+  const titleSize         = config.titleFontSize || 15;
+  const bodySize          = config.bodyFontSize  || 14;
+  const cards             = config.cards         || [];
+
+  // Card size: 'auto' fits the content, 'shape' uses an aspect ratio, 'height' is a fixed height.
+  // Blocks saved before this setting existed keep their aspect ratio.
+  const sizeMode   = ['auto', 'shape', 'height'].includes(config.cardSize) ? config.cardSize : 'shape';
+  const fixedH     = Math.max(120, Number(config.cardHeight) || 320);
+
+  const RATIOS = { '1:1':'1/1', '4:3':'4/3', '3:4':'3/4', '16:9':'16/9', '9:16':'9/16' };
+  const ratioKey = config.aspectRatio || '1:1';
+  const cssRatio = ratioKey === 'custom'
+    ? `${config.customRatioW || 1}/${config.customRatioH || 1}`
+    : (RATIOS[ratioKey] || '1/1');
+
+  const deck          = document.getElementById('deck');
+  const progressFill  = document.getElementById('progress-fill');
+  const progressLabel = document.getElementById('progress-label');
+  const progressWrap  = document.getElementById('progress-wrap');
+  const flipStatus    = document.getElementById('flip-status');
+
+  // Hide progress bar if completion is immediate
+  progressFill.style.background = design ? accent : progressColour;
+
+  // Flip button look for the chosen design
+  if (design && design.flip) {
+    Object.entries(design.flip).forEach(([k, v]) => deck.style.setProperty('--flip-' + k, v));
+  }
+  if (!requireAllFlipped || !showProgress) {
+    progressWrap.style.display = 'none';
+  }
+  if (!requireAllFlipped) {
+    sdk.markAsComplete();
+  }
+
+  const SINGLE_MAX_H = 420;
+
+  if (typeof sdk.setBleed === 'function') sdk.setBleed({ top: 16, bottom: 32 });
+
+  function setColumns() {
+    const isMobile = window.innerWidth < 600;
+    // Mobile never shows more columns than desktop (e.g. 1 desktop column stays 1 on mobile)
+    let activeCols = isMobile ? Math.min(mobileCols, cols) : cols;
+    // Drop a column rather than squeeze cards narrower than 170px
+    const room = deck.clientWidth || document.body.clientWidth;
+    if (room) {
+      const fit = Math.max(1, Math.floor((room + 16) / (170 + 16)));
+      if (fit < activeCols) {
+        // Prefer an even split (4 cards as 2 + 2, not 3 + 1) when a column has to go
+        activeCols = fit;
+        for (let n = fit; n >= Math.ceil(fit / 2); n--) {
+          if (cards.length % n === 0) { activeCols = n; break; }
+        }
+      }
+    }
+    // Single column with no max width: cap the card's height so it doesn't fill the page.
+    // Width is derived from the aspect ratio, so wide cards can still span the block.
+    let colW = maxW;
+    if (!colW && activeCols === 1) {
+      if (sizeMode === 'shape') {
+        const [rw, rh] = cssRatio.split('/').map(Number);
+        colW = Math.round(SINGLE_MAX_H * ((rw || 1) / (rh || 1)));
+      } else {
+        colW = 640;
+      }
+    }
+    deck.dataset.cols = String(activeCols);
+    deck.style.gridTemplateColumns = colW > 0
+      ? `repeat(${activeCols}, minmax(0, ${colW}px))`
+      : `repeat(${activeCols}, minmax(0, 1fr))`;
+
+    const firstCard = deck.querySelector('.card-wrap');
+    if (firstCard && firstCard.offsetWidth) {
+      deck.style.setProperty('--card-perspective', Math.max(1000, firstCard.offsetWidth * 4) + 'px');
+    }
+  }
+  setColumns();
+  window.addEventListener('resize', setColumns);
+
+  if (!cards.length) {
+    deck.innerHTML = '<p style="color:#999;font-size:14px;text-align:center;padding:2rem;">No cards configured yet.</p>';
+    sdk.markAsComplete();
+    return;
+  }
+
+  const total       = cards.length;
+  const flipButtons = [];
+  const flipped     = new Set();
+  const allAudio    = [];
+  const cardControls = [];
+
+  // Voice buttons are always a light pill, so presets use a dark icon (light text colours would vanish)
+  const iconColour = design ? '#1a1a1a' : titleColour;
+  const PLAY_ICON  = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="${iconColour}"><path d="M8 5v14l11-7z"/></svg>`;
+  const PAUSE_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="${iconColour}"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>`;
+  const FLIP_ICON  = `<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>`;
+
+  function pauseOthers(current) {
+    allAudio.forEach(a => { if (a !== current && !a.paused) a.pause(); });
+  }
+
+  // Nothing keeps playing once the page itself is hidden
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) allAudio.forEach(a => { if (!a.paused) a.pause(); });
+  });
+
+  function announce(message) {
+    // Clear first so repeating the same text is still announced
+    flipStatus.textContent = '';
+    setTimeout(() => { flipStatus.textContent = message; }, 60);
+  }
+
+  function updateProgress() {
+    const count = flipped.size;
+    const pct   = total > 0 ? (count / total) * 100 : 0;
+    progressFill.style.width  = pct + '%';
+    progressLabel.textContent = `${count} / ${total}`;
+    if (requireAllFlipped && count === total) {
+      sdk.markAsComplete();
+    }
+  }
+
+  if (requireAllFlipped) updateProgress();
+
+  // Every stat card uses the same number size, set by the longest number, so the row looks even
+  const statMaxLen = Math.max(1, ...cards.filter(c => c.frontType === 'stat').map(c => String(c.frontStat || '').trim().length));
+  const faceStyle = {
+    radius, frontBg, backBg, titleSize, bodySize, titleColour, bodyColour, statMaxLen, sizeMode,
+    fTitle: design ? design.fTitle : titleColour,
+    fBody:  design ? design.fBody  : bodyColour,
+    design, accent
+  };
+
+  cards.forEach((card, i) => {
+    const n = i + 1;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'card-wrap';
+    if (card.frontType === 'stat') wrap.classList.add('is-stat');
+    if (sizeMode === 'shape') wrap.style.aspectRatio = cssRatio;
+    else if (sizeMode === 'height') wrap.style.height = fixedH + 'px';
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', `Card ${n} of ${total}`);
+
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+    inner.style.borderRadius = radius + 'px';
+    inner.innerHTML = buildFace(card, 'front', faceStyle, i) + buildFace(card, 'back', faceStyle, i);
+
+    const frontFace = inner.querySelector('.card-front');
+    const backFace  = inner.querySelector('.card-back');
+
+    const flipBtn = document.createElement('button');
+    flipBtn.type = 'button';
+    flipBtn.className = 'flip-btn';
+    flipBtn.innerHTML = `${FLIP_ICON}<span>${esc(flipLabel)}</span>`;
+    if (!showFlipButton) flipBtn.classList.add('is-minimal');
+
+    // Optional voice note, with its native transcript (asset-input supports: transcript)
+    const audioUrl      = card.voiceNote && card.voiceNote.url ? card.voiceNote.url : '';
+    const transcriptUrl = audioUrl && card.voiceNote.transcript && card.voiceNote.transcript.url ? card.voiceNote.transcript.url : '';
+    const voiceSide     = card.voiceNoteSide === 'front' ? 'front' : 'back';
+    const cardName      = toPlainText(card.frontTitle || '') || `card ${n}`;
+    let voiceControls   = null;
+    let voiceBtn        = null;
+    let audio           = null;
+    let transcriptBtn   = null;
+    let transcriptPanel = null;
+    let setTranscriptOpen = () => {};
+
+    // True only while the face carrying the voice note is the one showing
+    const voiceFaceShown = () => (voiceSide === 'back') === inner.classList.contains('flipped');
+
+    if (audioUrl) {
+      audio = new Audio(audioUrl);
+      audio.preload = 'metadata';
+      allAudio.push(audio);
+
+      voiceControls = document.createElement('div');
+      voiceControls.className = 'voice-controls';
+
+      voiceBtn = document.createElement('button');
+      voiceBtn.type = 'button';
+      voiceBtn.className = 'voice-btn';
+      voiceBtn.innerHTML = PLAY_ICON;
+      voiceBtn.setAttribute('aria-label', `Play voice note: ${cardName}`);
+
+      const setPlaying = (playing) => {
+        voiceBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
+        voiceBtn.classList.toggle('playing', playing);
+        voiceBtn.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} voice note: ${cardName}`);
+      };
+
+      voiceBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (audio.paused) {
+          if (!voiceFaceShown()) return;
+          pauseOthers(audio);
+          audio.play().catch(() => setPlaying(false));
+        } else {
+          audio.pause();
+        }
+      });
+      audio.addEventListener('play', () => {
+        // Guard against playback starting from outside the button (e.g. media keys) on a hidden face
+        if (!voiceFaceShown()) { audio.pause(); return; }
+        setPlaying(true);
+      });
+      audio.addEventListener('pause', () => setPlaying(false));
+      audio.addEventListener('ended', () => { audio.currentTime = 0; setPlaying(false); });
+
+      if (transcriptUrl) {
+        const panelId = `card-${i}-transcript`;
+
+        transcriptPanel = document.createElement('div');
+        transcriptPanel.className = 'transcript-panel';
+        transcriptPanel.id = panelId;
+        transcriptPanel.hidden = true;
+        transcriptPanel.tabIndex = 0;
+        transcriptPanel.setAttribute('role', 'region');
+        transcriptPanel.setAttribute('aria-label', `Transcript: ${cardName}`);
+        transcriptPanel.style.borderRadius = radius + 'px';
+
+        transcriptBtn = document.createElement('button');
+        transcriptBtn.type = 'button';
+        transcriptBtn.className = 'transcript-btn';
+        transcriptBtn.textContent = 'Transcript';
+        transcriptBtn.setAttribute('aria-expanded', 'false');
+        transcriptBtn.setAttribute('aria-controls', panelId);
+        transcriptBtn.setAttribute('aria-label', `Transcript for voice note: ${cardName}`);
+
+        let loaded = false;
+        const loadTranscript = () => {
+          if (loaded) return;
+          loaded = true;
+          transcriptPanel.innerHTML = '<p>Loading transcript…</p>';
+          fetch(transcriptUrl)
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+            .then(raw => {
+              const text = transcriptToText(raw);
+              if (!text) throw new Error('empty');
+              transcriptPanel.innerHTML = text.split(/\n{2,}/).map(p => `<p>${escWithBreaks(p)}</p>`).join('');
+            })
+            .catch(() => {
+              // Can't read the file here: still give learners the transcript itself
+              transcriptPanel.innerHTML = `<p><a href="${esc(transcriptUrl)}" target="_blank" rel="noopener">Open transcript (opens in a new tab)</a></p>`;
+            });
+        };
+
+        setTranscriptOpen = (open) => {
+          transcriptPanel.hidden = !open;
+          transcriptBtn.setAttribute('aria-expanded', String(open));
+          if (open) loadTranscript();
+        };
+
+        transcriptBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setTranscriptOpen(transcriptPanel.hidden);
+        });
+        transcriptPanel.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { setTranscriptOpen(false); transcriptBtn.focus(); }
+        });
+      }
+
+      // Play first, transcript beside it
+      voiceControls.appendChild(voiceBtn);
+      if (transcriptBtn) voiceControls.appendChild(transcriptBtn);
+    }
+
+    function syncVoice() {
+      if (!voiceControls) return;
+      const show = voiceFaceShown();
+      voiceControls.hidden = !show;
+      if (!show) {
+        if (!audio.paused) audio.pause();
+        setTranscriptOpen(false);
+      }
+    }
+
+    // Only the visible face is exposed to assistive technology;
+    // the hidden face is aria-hidden and inert so nothing inside it can take focus.
+    function syncFaces(isFlipped) {
+      const shown  = isFlipped ? backFace  : frontFace;
+      const hidden = isFlipped ? frontFace : backFace;
+      shown.removeAttribute('aria-hidden');
+      shown.removeAttribute('inert');
+      hidden.setAttribute('aria-hidden', 'true');
+      hidden.setAttribute('inert', '');
+      flipBtn.setAttribute('aria-label', `Flip card ${n}, show ${isFlipped ? 'front' : 'back'}`);
+      flipBtn.setAttribute('aria-describedby', shown.id);
+    }
+
+    function setFlipped(isFlipped, announceIt) {
+      if (inner.classList.contains('flipped') === isFlipped) return;
+      inner.classList.toggle('flipped', isFlipped);
+      wrap.classList.toggle('is-flipped', isFlipped);
+      syncFaces(isFlipped);
+      if (isFlipped) flipped.add(i);
+      syncVoice(isFlipped);
+      if (announceIt) {
+        const shown = isFlipped ? backFace : frontFace;
+        const content = faceText(shown);
+        announce(`${isFlipped ? 'Back' : 'Front'} of card ${n}.${content ? ' ' + content : ''}`);
+      }
+      if (requireAllFlipped) updateProgress();
+    }
+
+    function flipCard() {
+      const next = !inner.classList.contains('flipped');
+      // One-at-a-time mode: close any other open card first
+      if (next && singleOpen) {
+        cardControls.forEach((c, j) => { if (j !== i) c.setFlipped(false, false); });
+      }
+      setFlipped(next, true);
+    }
+    cardControls.push({ setFlipped });
+
+    // Pointer: click anywhere on the card (links in rich text still work)
+    inner.addEventListener('click', (e) => {
+      // Links still work, and in Studio clicking editable text edits it rather than flipping
+      if (e.target.closest('a, [contenteditable="true"]')) return;
+      flipCard();
+    });
+
+    // Keyboard: native button handles Enter/Space; arrows move between cards
+    flipBtn.addEventListener('click', flipCard);
+    flipBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (flipButtons[i + 1]) flipButtons[i + 1].focus();
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (flipButtons[i - 1]) flipButtons[i - 1].focus();
+      }
+    });
+
+    wrap.appendChild(inner);
+    if (transcriptPanel) wrap.appendChild(transcriptPanel);
+    if (voiceControls) wrap.appendChild(voiceControls);
+    wrap.appendChild(flipBtn);
+
+    syncFaces(false);
+    syncVoice(false);
+
+    deck.appendChild(wrap);
+    flipButtons.push(flipBtn);
+  });
+
+  // Shrink a stat card's back text if it would run under the flip button
+  function fitStatBacks() {
+    deck.querySelectorAll('.back-stat').forEach(face => {
+      const body = face.querySelector('.text-body');
+      if (!body) return;
+      if (!body.dataset.base) body.dataset.base = body.style.fontSize;
+      body.style.fontSize = body.dataset.base;
+      let size = parseFloat(getComputedStyle(body).fontSize) || 14;
+      while (face.scrollHeight > face.clientHeight + 1 && size > 12) {
+        size -= 0.5;
+        body.style.fontSize = size + 'px';
+      }
+    });
+  }
+
+  // Fit content: each card is as tall as its longest face needs, and every card
+  // in a row matches the tallest one so the grid stays even
+  function contentHeight(face, width) {
+    const imgTitle = face.querySelector('.face-image-title');
+    if (imgTitle) {
+      const titleArea = imgTitle.querySelector('.face-title-area');
+      return Math.round(width * 0.6) + (titleArea ? titleArea.scrollHeight : 0);
+    }
+    if (face.querySelector(':scope > div > img, :scope > div > .img-placeholder')) {
+      return Math.round(width * 0.75);
+    }
+    const content = face.firstElementChild;
+    // scrollHeight leaves out borders (e.g. the colour strip on stat backs), so add them back
+    return content ? content.scrollHeight + (content.offsetHeight - content.clientHeight) : 0;
+  }
+
+  function sizeCards() {
+    if (sizeMode !== 'auto') return;
+    const wraps = Array.from(deck.querySelectorAll('.card-wrap'));
+    if (!wraps.length) return;
+    // Collapse first so faces report their natural content height
+    wraps.forEach(w => { w.style.height = '1px'; });
+    const needed = wraps.map(w => {
+      const width = w.offsetWidth;
+      const minH = Math.round(width * 0.75);
+      const faces = w.querySelectorAll('.card-face');
+      let h = 0;
+      faces.forEach(f => { h = Math.max(h, contentHeight(f, width)); });
+      return Math.max(minH, Math.ceil(h) + 2);
+    });
+    const perRow = Math.max(1, Number(deck.dataset.cols) || 1);
+    for (let start = 0; start < wraps.length; start += perRow) {
+      const row = wraps.slice(start, start + perRow);
+      const tallest = Math.max(...needed.slice(start, start + perRow));
+      row.forEach(w => { w.style.height = tallest + 'px'; });
+    }
+  }
+
+  function relayout() {
+    sizeCards();
+    // Fit content already gives text the room it needs; shrinking is only for fixed sizes
+    if (sizeMode !== 'auto') fitStatBacks();
+  }
+
+  requestAnimationFrame(() => { setColumns(); relayout(); });
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(relayout);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+  deck.querySelectorAll('img').forEach(img => { if (!img.complete) img.addEventListener('load', relayout, { once: true }); });
+});
+
+// Design presets. Each takes the accent colour (author override or preset default).
+const DESIGNS = {
+  clean: { accent: '#005fcc', make: a => ({
+    radius: 14, frontBg: '#ffffff', backBg: '#f6f8fb',
+    fTitle: '#1a1a1a', fBody: '#4a4a4a', bTitle: '#1a1a1a', bBody: '#4a4a4a',
+    frontBorder: '1px solid #e3e6eb', backBorder: '1px solid #e3e6eb',
+    shadow: '0 2px 8px rgba(16,24,40,0.08)', strip: 'top',
+    flip: { bg: a, 'bg-hover': a, fg: bestTextColour(a), shadow: 'none', 'hover-filter': 'brightness(1.1)' }
+  })},
+  soft: { accent: '#4a6cf7', make: a => ({
+    radius: 22, frontBg: `color-mix(in srgb, ${a} 10%, #ffffff)`, backBg: '#ffffff',
+    fTitle: '#1d2b4f', fBody: '#46557a', bTitle: '#1d2b4f', bBody: '#46557a',
+    frontBorder: 'none', backBorder: `1px solid color-mix(in srgb, ${a} 18%, #ffffff)`,
+    shadow: '0 6px 16px rgba(40,60,140,0.10)', strip: null,
+    flip: { bg: '#ffffff', fg: a, shadow: '0 2px 6px rgba(40,60,140,0.15)' }
+  })},
+  outline: { accent: '#1a1a1a', make: a => ({
+    radius: 6, frontBg: '#ffffff', backBg: '#ffffff',
+    fTitle: '#1a1a1a', fBody: '#3a3a3a', bTitle: '#1a1a1a', bBody: '#3a3a3a',
+    frontBorder: `2px solid ${a}`, backBorder: `2px solid ${a}`,
+    shadow: 'none', strip: null,
+    flip: { bg: '#ffffff', 'bg-hover': '#f2f2f2', fg: a, border: `2px solid ${a}`, shadow: 'none' }
+  })},
+  bold: { accent: '#d6006f', make: a => ({
+    radius: 12, frontBg: a, backBg: '#ffffff',
+    fTitle: bestTextColour(a), fBody: bestTextColour(a), bTitle: '#1a1a1a', bBody: '#444444',
+    frontBorder: 'none', backBorder: '1px solid #e6e6e6',
+    shadow: '0 4px 12px rgba(0,0,0,0.12)', strip: 'top',
+    flip: { bg: '#ffffff', fg: '#1a1a1a', shadow: '0 1px 4px rgba(0,0,0,0.2)' }
+  })},
+  gradient: { accent: '#7b3fe4', make: a => ({
+    radius: 18, frontBg: `linear-gradient(140deg, ${a} 0%, color-mix(in srgb, ${a} 55%, #000000) 100%)`, backBg: '#ffffff',
+    fTitle: '#ffffff', fBody: '#ffffff', bTitle: '#1a1a1a', bBody: '#444444',
+    frontBorder: 'none', backBorder: '1px solid #e6e6e6',
+    shadow: '0 6px 16px rgba(0,0,0,0.14)', strip: 'top',
+    flip: { bg: 'rgba(255,255,255,0.95)', fg: '#1a1a1a', shadow: '0 1px 4px rgba(0,0,0,0.2)' }
+  })},
+  midnight: { accent: '#7aa2ff', make: a => ({
+    radius: 16, frontBg: '#1c2233', backBg: '#262e44',
+    fTitle: '#ffffff', fBody: '#c6cee0', bTitle: '#ffffff', bBody: '#c6cee0',
+    frontBorder: '1px solid rgba(255,255,255,0.08)', backBorder: `1px solid color-mix(in srgb, ${a} 40%, transparent)`,
+    shadow: '0 6px 16px rgba(0,0,0,0.22)', strip: 'top',
+    flip: { bg: a, 'bg-hover': a, fg: bestTextColour(a), shadow: 'none', 'hover-filter': 'brightness(1.1)' }
+  })},
+  paper: { accent: '#c0392b', make: a => ({
+    radius: 4, frontBg: '#fffdf5',
+    backBg: 'repeating-linear-gradient(180deg, #fffdf5 0px, #fffdf5 27px, #dfe8f3 27px, #dfe8f3 28px)',
+    fTitle: '#2b2b2b', fBody: '#4a4538', bTitle: '#2b2b2b', bBody: '#4a4538',
+    frontBorder: '1px solid #e8e0c8', backBorder: '1px solid #e8e0c8',
+    shadow: '0 1px 0 #e8e0c8, 0 4px 10px rgba(80,60,20,0.10)', strip: 'left',
+    flip: { bg: '#ffffff', fg: '#2b2b2b', border: '1px solid #e8e0c8', shadow: 'none' }
+  })}
+};
+
+function validHex(v) {
+  const s = String(v || '').trim();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? s : '';
+}
+
+function resolveAlt(card, side, title) {
+  // 1. Native alt text on the uploaded asset (empty string = decorative)
+  const asset = side === 'front' ? card.frontImage : card.backImage;
+  if (asset && typeof asset.altText === 'string') return asset.altText.trim();
+  // 2. Choices saved with the older separate fields, kept until the author sets native alt text
+  const decorative = side === 'front' ? card.frontImageDecorative : card.backImageDecorative;
+  if (decorative === true) return '';
+  const authored = String((side === 'front' ? card.frontImageAlt : card.backImageAlt) || '').trim();
+  if (authored) return authored;
+  // 3. Oldest cards: fall back to the face title
+  return toPlainText(title || '');
+}
+
+// Plain .txt passes through; .vtt keeps only the spoken text
+function transcriptToText(raw) {
+  // trim() also removes a leading byte-order mark
+  const src = String(raw || '').replace(/\r\n?/g, '\n').trim();
+  if (!/^WEBVTT/.test(src)) return src;
+  const lines = [];
+  src.split(/\n{2,}/).slice(1).forEach(block => {
+    if (/^(NOTE|STYLE|REGION)\b/.test(block)) return;
+    const rows = block.split('\n');
+    const cueAt = rows.findIndex(r => r.includes('-->'));
+    if (cueAt === -1) return;
+    const text = rows.slice(cueAt + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    if (text && text !== lines[lines.length - 1]) lines.push(text);
+  });
+  return lines.join('\n\n');
+}
+
+function buildFace(card, side, style, index) {
+  const { radius, frontBg, backBg, titleSize, bodySize, titleColour: baseTitle, bodyColour: baseBody, statMaxLen, sizeMode, fTitle, fBody, design, accent } = style || {};
+  const type     = side === 'front' ? card.frontType : card.backType;
+  const imageUrl = side === 'front'
+    ? (card.frontImage ? card.frontImage.url : card.frontImageUrl || '')
+    : (card.backImage  ? card.backImage.url  : card.backImageUrl  || '');
+  const title    = side === 'front' ? card.frontTitle : card.backTitle;
+  const body     = side === 'front' ? card.frontBody  : card.backBody;
+  const isBack   = side === 'back';
+  const faceClass = isBack ? 'card-face card-back' : 'card-face card-front';
+  const bgColour  = isBack ? (backBg  || '#ffffff') : (frontBg || '#f4f4f4');
+  const r         = (radius != null ? radius : 16) + 'px';
+  // Text colours per side (presets can use light text on the front, dark on the back)
+  const titleColour = isBack ? (baseTitle || '#1a1a1a') : (fTitle || baseTitle || '#1a1a1a');
+  const bodyColour  = isBack ? (baseBody  || '#444444') : (fBody  || baseBody  || '#444444');
+
+  // Stat cards: solid colour front, auto heading on the back
+  const isStat     = card.frontType === 'stat';
+  const statColour = card.statColour || accent || '#005fcc';
+  const statText   = card.statTextColour || bestTextColour(statColour);
+
+  // Preset extras: border, shadow and an accent strip on the back
+  let extra = '';
+  if (design) {
+    const border = isBack ? design.backBorder : design.frontBorder;
+    const shadows = [];
+    if (design.shadow && design.shadow !== 'none') shadows.push(design.shadow);
+    const statBack = isBack && isStat && type === 'text';
+    if (isBack && design.strip && !statBack) {
+      shadows.push(design.strip === 'left' ? `inset 4px 0 0 ${accent}` : `inset 0 4px 0 ${accent}`);
+    }
+    extra = `border:${border || 'none'};box-shadow:${shadows.length ? shadows.join(',') : 'none'};`;
+  }
+  const faceStyle = `background:${bgColour};border-radius:${r};${extra}`;
+  const faceStyleFinal = (!isBack && isStat) ? `background:${statColour};border-radius:${r};${extra}` : faceStyle;
+
+  const imgTag = imageUrl
+    ? `<img src="${esc(imageUrl)}" alt="${esc(resolveAlt(card, side, title))}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+    : `<div class="img-placeholder"><svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="#aaa" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>`;
+
+  const tSize = (titleSize || 15) + 'px';
+  const bSize = (bodySize  || 14) + 'px';
+
+  const titleHtml = isRichText(title) ? title : escWithBreaks(title || '');
+  const bodyHtml  = isRichText(body)  ? body  : escWithBreaks(body  || '');
+  // Inline editing keys (index = position in the saved cards array)
+  const tKey = `cards.${index}.${side}Title`;
+  const bKey = `cards.${index}.${side}Body`;
+
+  let inner = '';
+  if (!isBack && type === 'stat') {
+    const num = String(card.frontStat || '').trim();
+    // Sized to the longest number in the deck and the card's width
+    const len = Math.max(statMaxLen || num.length, 1);
+    const cqw = len <= 2 ? 30 : len === 3 ? 27 : len === 4 ? 22 : len === 5 ? 18 : 15;
+    inner = `<div class="face-stat" style="color:${statText};">
+      ${num ? `<div class="stat-num" data-form-key="cards.${index}.frontStat" style="font-size:clamp(30px, ${cqw}cqw, 150px);">${esc(num)}</div>` : ''}
+      ${title ? `<div class="stat-label" data-form-key="${tKey}">${titleHtml}</div>` : ''}
+      ${body  ? `<div class="stat-sub" data-form-key="${bKey}">${bodyHtml}</div>` : ''}
+    </div>`;
+  } else if (isBack && isStat && type === 'text') {
+    // Name the card on its back, so learners know what they flipped
+    const autoHeading = toPlainText(card.frontTitle || '');
+    const headingHtml = title
+      ? `<div class="text-title" data-form-key="${tKey}" style="color:${titleColour || '#1a1a1a'};">${titleHtml}</div>`
+      : (autoHeading ? `<div class="text-title" style="color:${titleColour || '#1a1a1a'};">${esc(autoHeading)}</div>` : '');
+    inner = `<div class="face-text back-stat" style="border-top:6px solid ${statColour};">
+      <div class="face-text-inner">
+        ${headingHtml}
+        ${body ? `<div class="text-body" data-form-key="${bKey}" style="font-size:${sizeMode === 'auto' ? bSize : `min(${bSize}, max(12px, 6.4cqw))`};color:${bodyColour || '#444444'};">${bodyHtml}</div>` : ''}
+      </div>
+    </div>`;
+  } else if (type === 'image') {
+    inner = `<div style="width:100%;height:100%;">${imgTag}</div>`;
+  } else if (type === 'image-title') {
+    inner = `<div class="face-image-title" style="width:100%;height:100%;display:flex;flex-direction:column;">
+      <div class="face-img-area">${imgTag}</div>
+      <div class="face-title-area" style="background:${bgColour};">
+        ${title ? `<div class="text-title" data-form-key="${tKey}" style="font-size:${tSize};margin-bottom:${body ? '4px' : '0'};color:${titleColour || '#1a1a1a'};">${titleHtml}</div>` : ''}
+        ${body  ? `<div class="text-body" data-form-key="${bKey}" style="font-size:${bSize};color:${bodyColour || '#444444'};">${bodyHtml}</div>` : ''}
+      </div>
+    </div>`;
+  } else {
+    inner = `<div class="face-text">
+      <div class="face-text-inner">
+        ${title ? `<div class="text-title" data-form-key="${tKey}" style="font-size:${tSize};color:${titleColour || '#1a1a1a'};">${titleHtml}</div>` : ''}
+        ${body  ? `<div class="text-body" data-form-key="${bKey}" style="font-size:${bSize};color:${bodyColour || '#444444'};">${bodyHtml}</div>`  : ''}
+      </div>
+    </div>`;
+  }
+
+  return `<div class="${faceClass}" id="card-${index}-${side}" style="${faceStyleFinal}">${inner}</div>`;
+}
+
+// Pick white or dark text, whichever has more contrast on the card colour
+function bestTextColour(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#ffffff';
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  const onWhite = 1.05 / (L + 0.05);
+  const onDark = (L + 0.05) / (0.0103 + 0.05);
+  return onWhite >= onDark ? '#ffffff' : '#1a1a1a';
+}
+
+function faceText(face) {
+  const parts = [];
+  face.querySelectorAll('img').forEach(img => {
+    const alt = img.getAttribute('alt');
+    if (alt) parts.push(alt);
+  });
+  const text = face.textContent.replace(/\s+/g, ' ').trim();
+  if (text) parts.push(text);
+  return parts.join('. ');
+}
+
+function isRichText(str) {
+  return typeof str === 'string' && /<[a-z][\s\S]*>/i.test(str);
+}
+function toPlainText(str) {
+  const doc = new DOMParser().parseFromString(String(str), 'text/html');
+  return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escWithBreaks(str) {
+  return esc(str).replace(/\n/g, '<br>');
+}
+</script>
+
+
+
+<link rel="stylesheet" href="../../../../mighty/mighty-additional-fonts.css"><link rel="stylesheet" href="../../../../mighty/mighty-global-styles.css"><link rel="stylesheet" href="../../../../mighty/mighty-interactive-body-font.css"></body></html>
